@@ -19,5 +19,10 @@ public interface TheoryRunner {
          *  then the absence of a DDLF_RESULT line means "not checked", never "failed". */
         public boolean aborted = false;
         public String abortReason = null;
+        /** false if Isabelle reported any error in any theory of the load (server: FINISHED ok:false or an error;
+         *  batch: exit code not 0 or an error message). */
+        public boolean ok = true;
+        /** the error messages of the load, all theories, each as "line N: text" (3 Dec 2026). */
+        public final List<String> errors = new ArrayList<>();
     }
 }

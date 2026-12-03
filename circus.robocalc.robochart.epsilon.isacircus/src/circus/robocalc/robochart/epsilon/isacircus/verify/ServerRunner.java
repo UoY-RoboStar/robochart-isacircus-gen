@@ -80,7 +80,7 @@ public class ServerRunner implements TheoryRunner {
             String line;
             String finished = null;
             while ((line = r.readLine()) != null) {
-                if (raw != null) raw.accept(line.length() > 2000 ? line.substring(0, 2000) + " ..." : line);
+                if (raw != null) raw.accept(line.length() > 200000 ? line.substring(0, 200000) + " ..." : line);
                 if (line.startsWith("OK ") && task[0] == null && line.contains("\"task\"")) {
                     Object o = MiniJson.parse(line.substring(3));
                     if (o instanceof Map) task[0] = String.valueOf(((Map<?, ?>) o).get("task"));
@@ -121,6 +121,7 @@ public class ServerRunner implements TheoryRunner {
                 w.flush();
                 String l;
                 while ((l = r.readLine()) != null) {
+                    if (raw != null) raw.accept("purge_theories: " + l);
                     // the first OK is the server's greeting (with isabelle_id); the answer comes after it
                     if (l.startsWith("OK") && !l.contains("isabelle_id") || l.startsWith("ERROR") || l.startsWith("FAILED")) break;
                 }
@@ -132,6 +133,24 @@ public class ServerRunner implements TheoryRunner {
     @SuppressWarnings("unchecked")
     private static void collect(Object finished, String fileName, Result res) {
         if (!(finished instanceof Map)) return;
+        Object okv = ((Map<String, Object>) finished).get("ok");
+        if (Boolean.FALSE.equals(okv)) res.ok = false;
+        Object errs = ((Map<String, Object>) finished).get("errors");
+        if (errs instanceof List) {
+            for (Object e : (List<Object>) errs) {
+                if (!(e instanceof Map)) continue;
+                Map<String, Object> em = (Map<String, Object>) e;
+                Object pos = em.get("pos");
+                String where = "";
+                if (pos instanceof Map && ((Map<String, Object>) pos).get("line") instanceof Double) {
+                    Object f = ((Map<String, Object>) pos).get("file");
+                    String fn = f == null ? "" : String.valueOf(f).replaceFirst(".*/", "") + " ";
+                    where = fn + "line " + ((Double) ((Map<String, Object>) pos).get("line")).intValue() + ": ";
+                }
+                res.errors.add(where + String.valueOf(em.get("message")));
+                res.ok = false;
+            }
+        }
         Object nodes = ((Map<String, Object>) finished).get("nodes");
         if (!(nodes instanceof List)) return;
         for (Object n : (List<Object>) nodes) {

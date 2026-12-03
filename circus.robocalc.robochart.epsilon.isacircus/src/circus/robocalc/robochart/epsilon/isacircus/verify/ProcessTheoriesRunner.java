@@ -62,6 +62,15 @@ public class ProcessTheoriesRunner implements TheoryRunner {
         List<String> lines = Files.exists(logFile)
             ? Files.readAllLines(logFile, StandardCharsets.UTF_8) : new ArrayList<>();
         res.messages.addAll(parse(lines, base));
+        if (rc != 0) res.ok = false;
+        for (IsaMessage m : parse(lines, null)) {
+            if (m.isError()) { res.ok = false; res.errors.add((m.line > 0 ? "line " + m.line + ": " : "") + m.text); }
+        }
+        for (String l : lines) {
+            // batch errors outside a "Kind (line N of ...)" block, e.g. "*** Failed to finish proof" of a forked proof
+            if (l.startsWith("*** ") && !res.errors.isEmpty()) break;
+            if (l.startsWith("*** ")) { res.ok = false; res.errors.add(l.substring(4)); break; }
+        }
         Path procs = logDir.resolve(logFile.getFileName() + ".procs");
         if (Files.exists(procs)) {
             for (String l : Files.readAllLines(procs, StandardCharsets.UTF_8)) {
@@ -118,7 +127,7 @@ public class ProcessTheoriesRunner implements TheoryRunner {
                 kind = m.group(1).equals("Output") ? "writeln" : m.group(1).toLowerCase();
                 line = Integer.parseInt(m.group(2));
                 String file = m.group(3);
-                if (!(file.endsWith("/" + base + ".thy") || file.equals(base + ".thy"))) line = -1;
+                if (base != null && !(file.endsWith("/" + base + ".thy") || file.equals(base + ".thy"))) line = -1;
                 text = new StringBuilder();
                 continue;
             }

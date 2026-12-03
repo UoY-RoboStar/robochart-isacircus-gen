@@ -115,6 +115,23 @@ Fixes of 3 Dec 2026 (Fang's RoboTool test of plugin 1.0.0.202612022207):
   message says where it looked and where to set the path. The console shows the executable used (TASK 1).
 - Batch path (dev-tools DdlfCheck): the common theory that a per-machine file imports is given to process_theories too.
 
+Fixes of the evening of 3 Dec 2026 (Fang's RoboTool test of plugin 1.0.0.202612031256, Executive exec):
+
+- The recheck after the write-back saw the new text of the theory followed by the old one ("Illegal theory header" at
+  line 89 of an 88-line file, then "missing theory context" for every command), on the server path: the Isabelle
+  server keeps the text of a theory after `purge_theories`, and loading the same file again with a changed text does
+  not replace it. Every load (first load, sledgehammer, recheck) is now made on a fresh copy
+  `<file>_ddlf_<tag><time>.thy` next to the file, deleted afterwards, so no name is loaded twice; the real file is
+  written once, at the end, with the proofs that passed the recheck. Reading and writing keep the line endings of the
+  generated file (before, every `\r\n` became `\n`).
+- Rule of Fang: if the recheck load reports any error (server `ok:false` or an error message, batch exit code not 0),
+  no written-back lemma counts as proved, whatever its DDLF_RESULT line says: verdict INCONCLUSIVE, the proof is not
+  written into the file, the first errors are reported. Before, only the DDLF_RESULT line was looked at, so the
+  garbled recheck above still gave DEADLOCK FREE (the conclusion happened to be right). Checked on both paths with the
+  per-machine Executive exec: as generated, recheck `ok:true`, DEADLOCK FREE, file changed by the one `subgoal` line;
+  with a broken lemma added, INCONCLUSIVE and the file unchanged; a second Verify of the written-back file proves it
+  in the first load.
+
 ## Changed: the Trans core is generated per state machine (3 Dec 2026)
 
 Decisions of Fang of 2 and 3 Dec 2026 (design and checks: `docs/TRANS_CORE_AND_PER_MACHINE.md`). In `hol-csp_gen/`, besides the full HOL-CSP (unchanged):

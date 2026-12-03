@@ -143,6 +143,9 @@ public class DdlfVerifier {
         final Map<String, String> timeouts = new LinkedHashMap<>();
         boolean aborted;
         String abortReason;
+        /** false if Isabelle reported any error in the load; errors: their texts (3 Dec 2026) */
+        boolean ok = true;
+        final List<String> errors = new ArrayList<>();
     }
 
     private Load load(Path thy, Map<String, Lemma> lemmas) throws IOException, InterruptedException {
@@ -150,6 +153,8 @@ public class DdlfVerifier {
         Load ld = new Load();
         ld.aborted = r.aborted;
         ld.abortReason = r.abortReason;
+        ld.ok = r.ok;
+        ld.errors.addAll(r.errors);
         for (IsaMessage msg : r.messages) {
             for (String l : msg.text.split("\n")) {
                 Matcher e = EXPECTED.matcher(l);
@@ -201,14 +206,14 @@ public class DdlfVerifier {
 
     public Report verify(Path thy) throws IOException, InterruptedException {
         Report rep = new Report();
-        List<String> original = Files.readAllLines(thy, StandardCharsets.UTF_8);
+        List<String> original = readLines(thy);
         Map<String, Lemma> lemmas = lemmas(original);
         for (Lemma l : lemmas.values()) {
             if (l.name.endsWith("_ddlf")) rep.lemmas.put(l.name, new LemmaReport(l.name));
         }
 
         log.accept("Load 1: " + thy.getFileName());
-        Load first = load(thy, lemmas);
+        Load first = loadCopy(thy, original, lemmas, "l");
         rep.loads++;
         rep.expected = first.expected;
         if (first.aborted) log.accept("  load stopped: " + first.abortReason);
@@ -297,7 +302,7 @@ public class DdlfVerifier {
 
         // copy with sledgehammer lines; the theory name follows the file name
         String base = thy.getFileName().toString().replaceFirst("\\.thy$", "");
-        String copyName = base + "_ddlf_sh";
+        String copyName = base + "_ddlf_sh" + System.currentTimeMillis();   // never the name of an earlier load
         Path copy = thy.resolveSibling(copyName + ".thy");
         List<String> sh = new ArrayList<>();
         Map<Integer, String[]> shLine = new LinkedHashMap<>();   // copy line -> {lemma, k}
@@ -322,7 +327,7 @@ public class DdlfVerifier {
                 break;
             }
         }
-        Files.write(copy, sh, StandardCharsets.UTF_8);
+        writeLines(copy, sh);
         log.accept("Load 2 (sledgehammer, " + shLine.size() + " subgoal(s) of " + toHammer.size() + " lemma(s)): "
             + copy.getFileName());
         TheoryRunner.Result r;
@@ -372,11 +377,21 @@ public class DdlfVerifier {
         }
         if (writeBack.isEmpty()) return;
 
-        Files.write(thy, apply(original, lemmas, writeBack), StandardCharsets.UTF_8);
+        List<String> written = apply(original, lemmas, writeBack);
         log.accept("Load 3 (recheck after write-back of " + writeBack.size() + " lemma(s)): " + thy.getFileName());
-        List<String> written = Files.readAllLines(thy, StandardCharsets.UTF_8);
-        Load re = load(thy, lemmas(written));
+        Load re = loadCopy(thy, written, lemmas(written), "r");
         rep.loads++;
+        // Rule of Fang (3 Dec 2026): if the recheck load reports any error (server ok:false or an error message, batch
+        // exit code not 0), no written-back lemma counts as proved, whatever its DDLF_RESULT line says; the lines are
+        // not written into the file and the errors are reported. Before, only the DDLF_RESULT line was looked at, and
+        // a recheck whose text the server had garbled after the end of the lemma still gave DEADLOCK FREE.
+        String recheckErrors = null;
+        if (!re.ok || !re.errors.isEmpty()) {
+            List<String> first3 = re.errors.subList(0, Math.min(3, re.errors.size()));
+            recheckErrors = (re.errors.isEmpty() ? "Isabelle reported the load as failed" : String.join(" | ", first3))
+                + (re.errors.size() > 3 ? " | ... (" + re.errors.size() + " errors)" : "");
+            log.accept("  recheck reported errors: " + recheckErrors);
+        }
 
         Map<String, List<String>> keep = new LinkedHashMap<>();
         for (Map.Entry<String, List<String>> e : writeBack.entrySet()) {
@@ -384,17 +399,67 @@ public class DdlfVerifier {
             String st = re.status.get(lr.name);
             lr.recheckStatus = st == null ? "NOT_CHECKED" : st;
             log.accept("  " + lr.name + ": " + lr.recheckStatus + " after write-back");
-            if ("PROVED".equals(st)) {
+            if (re.aborted) {
+                lr.detail = "recheck stopped: " + re.abortReason + " (lines not written back)";
+            } else if (recheckErrors != null) {
+                lr.detail = "recheck after write-back reported errors (lines not written back): " + recheckErrors;
+            } else if ("PROVED".equals(st)) {
                 lr.verdict = Verdict.DEADLOCK_FREE;
                 lr.detail = "proved after write-back of the sledgehammer proofs";
                 lr.writtenBack.addAll(e.getValue());
                 keep.put(lr.name, e.getValue());
             } else {
-                lr.detail = "recheck after write-back: " + lr.recheckStatus + " (lines taken back)";
+                lr.detail = "recheck after write-back: " + lr.recheckStatus + " (lines not written back)";
             }
         }
-        Files.write(thy, apply(original, lemmas, keep), StandardCharsets.UTF_8);
+        if (!keep.isEmpty()) writeLines(thy, apply(original, lemmas, keep));
         rep.fileChanged = !keep.isEmpty();
+    }
+
+    /** Every load is made on a fresh copy of the text, <file>_ddlf_<tag><time>.thy next to the file (its theory
+     *  renamed accordingly), deleted afterwards (3 Dec 2026). Reason: the Isabelle server keeps the text of a theory
+     *  after purge_theories; loading the same file again with a changed text gave the new text followed by the old
+     *  one ("Illegal theory header" at the line after the end of the file; Fang's RoboTool test, Executive exec,
+     *  recheck after the write-back). A name is never loaded twice, so no purged node is reused; the real file is
+     *  only written, never loaded by the server. */
+    private Load loadCopy(Path thy, List<String> lines, Map<String, Lemma> lemmas, String tag)
+            throws IOException, InterruptedException {
+        String base = thy.getFileName().toString().replaceFirst("\\.thy$", "");
+        String name = base + "_ddlf_" + tag + System.currentTimeMillis();
+        Path copy = thy.resolveSibling(name + ".thy");
+        writeLines(copy, renamed(lines, name));
+        try {
+            return load(copy, lemmas);
+        } finally {
+            Files.deleteIfExists(copy);
+        }
+    }
+
+    /** The lines with the theory name of the header replaced by name. */
+    static List<String> renamed(List<String> lines, String name) {
+        List<String> out = new ArrayList<>(lines);
+        for (int i = 0; i < out.size(); i++) {
+            if (out.get(i).trim().startsWith("theory ")) {
+                out.set(i, out.get(i).replaceFirst("theory\\s+\\S+", "theory " + name));
+                break;
+            }
+        }
+        return out;
+    }
+
+    /** The lines of a file split at \n only, each keeping a \r before it (the generated theories have \r\n in some
+     *  lines). Files.readAllLines/Files.write turned every \r\n into \n, so the written-back file differed from the
+     *  loaded one in more than the inserted lines (3 Dec 2026, Fang's RoboTool test: on the server path the recheck
+     *  then saw the new text followed by the old one). writeLines joins them with \n, so a file read and written
+     *  back unchanged is byte-identical. */
+    static List<String> readLines(Path f) throws IOException {
+        String t = new String(Files.readAllBytes(f), StandardCharsets.UTF_8);
+        List<String> res = new ArrayList<>(java.util.Arrays.asList(t.split("\n", -1)));
+        return res;
+    }
+
+    static void writeLines(Path f, List<String> lines) throws IOException {
+        Files.write(f, String.join("\n", lines).getBytes(StandardCharsets.UTF_8));
     }
 
     /** The original lines with the done line of each given lemma replaced by the given lines. */

@@ -32,6 +32,7 @@ public class DdlfCheck {
         long safety = 7200;
         boolean inPlace = false;
         String server = null;
+        Path rawLog = null;
         List<Path> files = new ArrayList<>();
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -39,6 +40,7 @@ public class DdlfCheck {
                 case "--safety": safety = Long.parseLong(args[++i]); break;
                 case "--in-place": inPlace = true; break;
                 case "--server": server = args[++i]; break;
+                case "--raw": rawLog = Paths.get(args[++i]); break;
                 default: files.add(Paths.get(args[i]));
             }
         }
@@ -69,7 +71,7 @@ public class DdlfCheck {
             System.out.println("== " + f);
             long t0 = System.currentTimeMillis();
             TheoryRunner runner = server == null ? new ProcessTheoriesRunner(template, out.resolve("logs"), safety)
-                : new ServerRunner("isabelle", server, sessionId, safety * 1000, 2500, () -> false, s -> { });
+                : new ServerRunner("isabelle", server, sessionId, safety * 1000, 2500, () -> false, rawSink(rawLog));
             DdlfVerifier v = new DdlfVerifier(runner, s -> System.out.println(s));
             DdlfVerifier.Report rep = v.verify(thy);
             System.out.print(DdlfVerifier.format(rep));
@@ -86,6 +88,17 @@ public class DdlfCheck {
             Files.write(summary, rows, StandardCharsets.UTF_8);
         }
         if (server != null) stopServer(server, sessionId);
+    }
+
+    /** --raw FILE: every line of the server's answers is appended to FILE (server path only). */
+    static java.util.function.Consumer<String> rawSink(Path f) {
+        if (f == null) return s -> { };
+        return s -> {
+            try {
+                Files.write(f, java.util.Collections.singletonList(s), StandardCharsets.UTF_8,
+                    java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+            } catch (java.io.IOException e) { /* ignore */ }
+        };
     }
 
     /** Starts the isabelle server NAME and the session RC_HOL-CSP; returns the session id. */
