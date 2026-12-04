@@ -884,6 +884,23 @@ implemented (test models mod1, mod_term, mod_op).
 - Kind: as RoboTool (an abstraction of a timed model in the untimed semantics: behaviours that the timed semantics
   excludes are included, e.g. a transition whose clock condition is false). A deadlock freedom result for such a
   model is a result about this abstraction, not about the timed model.
+- Coverage check (4 Dec 2026, requested by Fang; controller-layer ee4272a): every rule of the timed semantics
+  (Rules 74-101) against the CSP-M and RC2Z.eol, with file and line, in `docs/TIMED_CONSTRUCTS_COVERAGE.md`; English
+  summary `docs/TIMED_CONSTRUCTS_SUMMARY.md`. RoboTool's validator allows `since`/`sinceEntry` only as an operand of a
+  comparison in a transition condition (in a statement or under `in` the model is refused by both generators,
+  `tm_since_invalid.rct`). Transition deadlines (with a constant or a variable), deadlines on communications, `wait`
+  with an interval or a variable: as the CSP-M (deadline and duration dropped, no read of their variables;
+  `tm_deadline.rct`). One difference, KEPT (Fang, 4 Dec 2026): a clock expression under an `if` expression in a
+  transition condition is found by this generator, which ignores the whole condition, but not by the CSP-M's
+  `isClockExp`, which keeps the condition with `since(C)` as `0` (`tm_since_cond.rct`, t2); explanation in the comment
+  above `hasUntimedCondition` in `RC2Z.eol`. The GENERATOR WARNING is given once per transition (4 Dec 2026, Fang;
+  before, merged per source state). Rules 94/100 and 99/101 (two rules each for the same statement): coverage
+  document, Section 2.1. Isabelle loads (4 Dec 2026, output of ee4272a; the change of the
+  warning leaves the HOL-CSP output unchanged): the full HOL-CSP of tm_stm, tm_ctl, tm_deadline and tm_since_cond
+  loads (29-39 s, peak 4.6-5.2 GB); per-machine Trans core (common theory and `HOLCSP_trans_core_<machine>`):
+  tm_stm, tm_ctl, tm_since_cond `DDLF_RESULT ... PROVED`; tm_deadline `FAILED`, quickcheck and nitpick find a
+  counterexample: state B has one transition, t2, with the guard `x >= 0`, and the Trans core reads any `x` (a
+  deadlock of the Trans core without an invariant, not a translation error).
 
 ## 37. Statement sequences: the variables are read for the whole sequence and again for each statement (29 Nov 2026; CORRECTED AS THE CSP-M 30 Nov 2026)
 

@@ -345,6 +345,13 @@ generated proof stays one general method; what it leaves is found by sledgehamme
 cases in the generator). New at the end of the Trans-core theory: an ML block that prints DDLF_EXPECTED <n> and one
 DDLF_RESULT line per Trans-core lemma (PROVED, ORACLE, FAILED, MISSING); results are counted lemma by lemma from these
 lines, never from the absence of errors in the log.
+
+4 Dec 2026, branch controller-layer (Fang) / timed constructs, Chapter 4 Rules 54 and 83
+hasUntimedCondition: the GENERATOR WARNING about an ignored timed transition condition is given once per transition
+(names the transition, its machine, source and target), as RoboTool's validator; before, one per machine and source
+state. The full explanation of why a condition with a clock expression is ignored as a whole, also where RoboTool's
+CSP-M keeps it (clock expression under an if expression), is now the comment above hasUntimedCondition (decision of
+Fang: keep this form). Output changes only in the warning text.
 ******************************/
 
 
@@ -6363,19 +6370,61 @@ operation translatedContents(): Sequence{
 	return result;
 }
 
-/* 29 Nov 2026 (found with ChemicalDetector's Movement): a transition condition with a timed expression (ClockExp:
-   since(C), ...) is ignored, as RoboTool's untimed semantics does (its validator: "A transition condition in <m> uses
-   timed expressions. In the untimed semantics, the whole condition is ignored."), with a warning (timedNotes). Before,
-   RC2Z stopped ("The 'no null' constraint is violated"). On every level since 29 Nov 2026 (decision of Fang; before,
-   only for a model with a module). RoboTool: CTransitionGenerator.xtend line 50 (compileTransitionCondition: true when
-   isClockExp, CGeneratorUtils.xtend lines 714-778, which counts ClockExp and StateClockExp); the warning is that of
-   RoboTool's validator (timedConditionInUntimedSemantics). */
+/* Transition conditions with timed expressions in the untimed output (Chapter 4 Rule 54; timed: Rule 83).
+
+   What this generator does. A transition condition that contains since(C) (ClockExp) or sinceEntry(S)
+   (StateClockExp) anywhere, at any depth (hasTimedExpr, eAllContents), is ignored as a whole: the transition has no
+   guard. The variables of the ignored condition are still read at the head of Trans (vtguards, Rule 53), as in the
+   CSP-M. A GENERATOR WARNING names the transition (see below).
+
+   Why. The untimed semantics of the manual (Section 4.1) has no rule for since and sinceEntry: they exist only in the
+   timed semantics (Section 4.2, Rules 85-88), so the untimed output has to choose an abstraction. RoboTool's rule,
+   stated by its validator (timedConditionInUntimedSemantics: "A transition condition in <machine> uses timed
+   expressions. In the untimed semantics, the whole condition is ignored."), is that a condition with a clock
+   expression is ignored as a whole. This generator applies that rule to every condition that has a clock expression.
+   Decisions of Fang: 29 Nov 2026 (ignore the condition, on every level; before, RC2Z stopped with "The 'no null'
+   constraint is violated", found with ChemicalDetector's Movement) and 4 Dec 2026 (keep this form where the CSP-M
+   differs, below).
+
+   What RoboTool's untimed CSP-M does (robochart-csp-gen a6412b4, folder
+   circus.robocalc.robochart.generator.csp/src/circus/robocalc/robochart/generator/csp/):
+   - comp/untimed/CTransitionGenerator.xtend 49-51, compileTransitionCondition: the condition is replaced by true
+     when isClockExp(condition);
+   - comp/untimed/CGeneratorUtils.xtend 714-778, isClockExp: descends only through the comparisons, and, or, =>,
+     <=>, not, +, -, *, /, %, unary minus and parentheses; for every other kind of expression (if expression, call,
+     in, tuple, set, sequence, cat, ...) it returns false without looking inside;
+   - untimed/ExpressionGenerator.xtend 409-419: a ClockExp or StateClockExp that reaches the expression translator
+     is translated as 0 (only a log message, "This version of the generator does not deal with clock expressions
+     yet, so I translate it into 0"; its comment says the case should never be reached).
+   So a clock expression below an operator that isClockExp does not descend into is not found: the CSP-M keeps the
+   condition and reads since(C) as 0. This is a gap of isClockExp, not a rule: RoboTool's validator uses the same
+   isClockExp and then gives no warning for such a condition either. The validator accepts the condition because the
+   clock expression is an operand of a comparison (clockExpOnlySupportedComparator).
+
+   Example (test AG-dev robochart-models/regression-tests/timed/tm_since_cond.rct, transition t2 from B to A):
+       condition if since(C) < 1 then x > 0 else true end
+   CSP-M guard: if (0<1) then (x>0) else true, that is x > 0. This generator: no guard.
+   Consequence: when x <= 0, t2 can be taken in this generator's output and not in the CSP-M. Our output has more
+   behaviours here; it is the abstraction "condition ignored" that RoboTool's rule states (and that the CSP-M itself
+   gives for t1 and t3 of the same model, where isClockExp finds the clock expression).
+
+   Warning: one per transition (4 Dec 2026, decision of Fang, as RoboTool's validator, which warns once per
+   transition; until then one per container and source state, so two transitions from the same state gave one
+   warning). It is also given where RoboTool gives none (t2 above), since the condition is ignored there too. Where
+   the warning appears: GeneratorNotes (attribute generatorNote of the first action paragraph, set at the end of the
+   main part of this file): the plugin shows it in a dialog and writes it to the Eclipse Error Log and to
+   ~/.isacircus/compile.log; dev-tools GenAll prints it on standard output; of the theories, only the IsaCircus output
+   prints it as a comment (* GENERATOR WARNING: ... *). */
 operation RC!Transition hasUntimedCondition(): Boolean{
 	if(self.condition = null){
 		return false;
 	}
 	if(hasTimedExpr(self.condition)){
-		var note = "A transition condition of " + self.eContainer().name + " (from " + self.source.name + ") uses timed expressions; it is ignored, as in RoboTool's untimed semantics.";
+		var tname = "";
+		if(self.name.isDefined()){
+			tname = self.name + " ";
+		}
+		var note = "The condition of transition " + tname + "of " + self.eContainer().name + " (" + self.source.name + " to " + self.target.name + ") uses timed expressions; it is ignored, as in RoboTool's untimed semantics.";
 		if(not timedNotes().includes(note)){
 			timedNotes().add(note);
 		}
