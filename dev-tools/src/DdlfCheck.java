@@ -75,6 +75,10 @@ public class DdlfCheck {
             DdlfVerifier v = new DdlfVerifier(runner, s -> System.out.println(s));
             DdlfVerifier.Report rep = v.verify(thy);
             System.out.print(DdlfVerifier.format(rep));
+            // how the DEADLOCK FREE lemmas were proved and the written-back lines: the log part (the plugin writes it
+            // to the Error Log and compile.log, not into the result; decision of Fang, 14 Dec 2026)
+            String proofLog = DdlfVerifier.proofLog(rep, thy.toString());
+            if (!proofLog.isEmpty()) System.out.print("   log:\n" + proofLog.replaceAll("(?m)^", "   "));
             System.out.println("   loads: " + rep.loads + ", " + (System.currentTimeMillis() - t0) / 1000 + " s"
                 + (rep.fileChanged ? ", file written back: " + thy : ""));
             for (DdlfVerifier.LemmaReport lr : rep.lemmas.values()) {

@@ -170,6 +170,12 @@ nodes and the full HOL-CSP are unchanged. The IsaCircus output also prints the T
   (checked with RoboTool 1.3's validator on the test `tm_since_cond`: warnings for t1 and t3 only). The validator's
   check that `since`/`sinceEntry` is an operand of a comparison is now only a type check; its former restriction to
   comparisons with a constant is commented out. No change of the output.
+- Verify result: a lemma that is proved is shown as `DEADLOCK FREE: <lemma>` with the single line `proved`, the same
+  whether the proof method proved it in the first load or the sledgehammer proofs written into the file did (after
+  the recheck); the result no longer says which. How each lemma was proved, the sledgehammer suggestions and the
+  lines written into the file are written to the log: the Eclipse Error Log, `~/.isacircus/compile.log` and the
+  run's file in `isabelle_log/` (dev-tools DdlfCheck prints them after the result, under `log:`). The text of the
+  other verdicts (COUNTEREXAMPLE, INCONCLUSIVE) is unchanged.
 
 ## Known limitations
 

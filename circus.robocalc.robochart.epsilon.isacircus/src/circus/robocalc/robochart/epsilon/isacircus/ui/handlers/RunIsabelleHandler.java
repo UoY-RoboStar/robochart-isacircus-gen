@@ -169,7 +169,8 @@ public class RunIsabelleHandler extends AbstractHandler {
     //
     // All _ddlf lemmas of the file, one verdict each (DdlfVerifier):
     //   DEADLOCK FREE   DDLF_RESULT PROVED, by the method or after the write-back of sledgehammer's proofs
-    //                   (one "subgoal <full suggestion>" line per remaining subgoal) and a recheck;
+    //                   (one "subgoal <full suggestion>" line per remaining subgoal) and a recheck; the result shows
+    //                   only "proved" in both cases, the way it was proved and the written lines are logged;
     //   COUNTEREXAMPLE  not proved, and nitpick (not "potentially spurious") or quickcheck found a counterexample in
     //                   the lemma X_findcounterexample of the same machine;
     //   INCONCLUSIVE    everything else (the method's time limit of 60 s inside the theory, method failed,
@@ -200,7 +201,13 @@ public class RunIsabelleHandler extends AbstractHandler {
         if (report.expected >= 0 && report.expected != report.lemmas.size()) {
             dual.println("⚠️  DDLF_EXPECTED " + report.expected + ", lemmas reported: " + report.lemmas.size());
         }
-        if (report.fileChanged) dual.println("✏️  Proofs found by sledgehammer were written into " + thyAbsPath);
+        // How the DEADLOCK FREE lemmas were proved (method or written-back sledgehammer lines) and which lines were
+        // written into the file: log only, not in the result (decision of Fang, 14 Dec 2026; DdlfVerifier, point 6).
+        String proofLog = DdlfVerifier.proofLog(report, thyAbsPath);
+        if (!proofLog.isEmpty()) {
+            dual.logOnly(proofLog);
+            CompileLog.info("Verify " + thyAbsPath + ":\n" + proofLog);
+        }
         dual.println("Isabelle loads: " + report.loads);
         dual.println("==========================================\n");
     }

@@ -358,6 +358,12 @@ Comment only, output unchanged. RoboTool's validator has an isClockExp of its ow
 generator's but a separate function (before, the comment said "uses the same isClockExp"); its behaviour on
 tm_since_cond (warnings for t1 and t3 only, checked with RoboTool 1.3's validator) and its clock-expression check
 (only the type check checkClockExpWellTyped; clockExpOnlySupported commented out) are now stated there.
+
+14 Dec 2026, branch controller-layer (Fang) / Verify result text
+Not in EOL (verify/DdlfVerifier, ui/handlers/RunIsabelleHandler, dev-tools DdlfCheck): a DEADLOCK FREE lemma is shown in
+the result only as "proved", whether the method proved it or the written-back sledgehammer lines did; how it was
+proved, the suggestions and the written-back lines go to the log (Error Log, ~/.isacircus/compile.log, the run's
+isabelle_log file). The other verdicts are shown as before.
 ******************************/
 
 

@@ -34,6 +34,13 @@ import java.util.regex.Pattern;
  *     (not proved, and nitpick (not "potentially spurious") or quickcheck found a counterexample in the lemma
  *     X_findcounterexample of the same machine), INCONCLUSIVE (everything else: method time limit, method
  *     failed, sledgehammer found nothing, recheck failed, oracle, missing, not checked).
+ *  6. Result text (format) and log (proofLog), decision of Fang, 14 Dec 2026: a DEADLOCK_FREE lemma is shown only
+ *     as "proved", the same whether the method proved it in the first load or the written-back sledgehammer lines
+ *     did after the recheck; the result does not tell the two apart. How it was proved (first-load and recheck
+ *     status, sledgehammer suggestions, written-back lines, the file that was changed) goes to the log only:
+ *     proofLog gives that text, the plugin writes it to the Error Log and ~/.isacircus/compile.log (and to the
+ *     run's isabelle_log file), dev-tools DdlfCheck prints it after the result. The text of the other verdicts
+ *     (COUNTEREXAMPLE, INCONCLUSIVE) is unchanged: they keep the statuses, suggestions and details in the result.
  */
 public class DdlfVerifier {
 
@@ -235,7 +242,7 @@ public class DdlfVerifier {
             switch (lr.firstStatus) {
                 case "PROVED":
                     lr.verdict = Verdict.DEADLOCK_FREE;
-                    lr.detail = "proved by the method";
+                    lr.detail = "proved";
                     break;
                 case "TIMEOUT":
                     lr.detail = "proof method stopped by its time limit";
@@ -405,7 +412,7 @@ public class DdlfVerifier {
                 lr.detail = "recheck after write-back reported errors (lines not written back): " + recheckErrors;
             } else if ("PROVED".equals(st)) {
                 lr.verdict = Verdict.DEADLOCK_FREE;
-                lr.detail = "proved after write-back of the sledgehammer proofs";
+                lr.detail = "proved";
                 lr.writtenBack.addAll(e.getValue());
                 keep.put(lr.name, e.getValue());
             } else {
@@ -474,13 +481,18 @@ public class DdlfVerifier {
         return out;
     }
 
-    /** Text of the report, one block per lemma. */
+    /** Text of the result, one block per lemma. A DEADLOCK_FREE lemma is one line "proved" (see 6 above); how it
+     *  was proved is in proofLog. */
     public static String format(Report rep) {
         StringBuilder sb = new StringBuilder();
         for (LemmaReport lr : rep.lemmas.values()) {
             String v = lr.verdict == Verdict.DEADLOCK_FREE ? "DEADLOCK FREE"
                      : lr.verdict == Verdict.COUNTEREXAMPLE ? "COUNTEREXAMPLE" : "INCONCLUSIVE";
             sb.append(v).append(": ").append(lr.name).append("\n");
+            if (lr.verdict == Verdict.DEADLOCK_FREE) {
+                sb.append("   proved\n");
+                continue;
+            }
             sb.append("   first load: ").append(lr.firstStatus);
             if (lr.recheckStatus != null) sb.append("; recheck: ").append(lr.recheckStatus);
             sb.append("; ").append(lr.detail).append("\n");
@@ -501,6 +513,29 @@ public class DdlfVerifier {
             }
             if (lr.counterexample != null) {
                 sb.append("   ").append(lr.counterexample.replace("\n", "\n   ")).append("\n");
+            }
+        }
+        return sb.toString();
+    }
+
+    /** For the log only (see 6 above): how each DEADLOCK_FREE lemma was proved, the sledgehammer suggestions and
+     *  the lines written back into the file. Empty if no lemma is DEADLOCK_FREE. */
+    public static String proofLog(Report rep, String file) {
+        StringBuilder sb = new StringBuilder();
+        for (LemmaReport lr : rep.lemmas.values()) {
+            if (lr.verdict != Verdict.DEADLOCK_FREE) continue;
+            sb.append(lr.name).append(": first load ").append(lr.firstStatus);
+            if (lr.recheckStatus != null) sb.append(", recheck after write-back ").append(lr.recheckStatus);
+            sb.append(lr.writtenBack.isEmpty() ? ", proved by the method\n"
+                                               : ", proved by the written-back sledgehammer proofs\n");
+            for (int k = 0; k < lr.suggestions.size(); k++) {
+                String s = lr.suggestions.get(k);
+                sb.append("   sledgehammer, subgoal ").append(k + 1).append(": ")
+                  .append(s == null ? "no proof found" : s).append("\n");
+            }
+            if (!lr.writtenBack.isEmpty()) {
+                sb.append("   written back into ").append(file).append(":\n");
+                for (String l : lr.writtenBack) sb.append("     ").append(l.trim()).append("\n");
             }
         }
         return sb.toString();
