@@ -9,7 +9,10 @@ only the channels that these paragraphs and the channel sets they name use (and 
 assume, guar). The event names are those of the full HOL-CSP (for a machine of a controller the connection names of
 the controller; decision of Fang, 2 Dec 2026: variant (ii) of CONTROLLER_PLAN 7.10 later). The printing code is
 that of the full HOL-CSP template (imported), whose output is unchanged; the order of the paragraphs is the same.*]
-[%import "circusM2T_HOLCSP.egl";%][%import "splitByMachine.eol";%][%var CHAN_EVENT_PLUGIN_THRESHOLD = 80;%]theory HOLCSP_stm_core_[%=machine%]_[%=ts%]
+[*14 Dec 2026 (decision of Fang): the GENERATOR WARNINGs about ignored timed conditions of the transitions of this
+machine, at the beginning of the theory and before the fixrec of their Trans (generatorErrors.eol, transNotesHeader,
+transNoteComment). Only comments.*]
+[%import "circusM2T_HOLCSP.egl";%][%import "splitByMachine.eol";%][%var CHAN_EVENT_PLUGIN_THRESHOLD = 80;%][%=transNotesHeader(machineParas(machine).select(p|p.isTypeOf(Z!ActionPara) and p.name.word.startsWith("Trans_")).collect(p|p.name.word))%]theory HOLCSP_stm_core_[%=machine%]_[%=ts%]
 	imports "HOLCSP_common_[%=baseName%]_[%=ts%]"
 begin
 
@@ -92,7 +95,7 @@ var gparas = selected;%]
 locale actions
 begin
 [%for(actpara in gparas.select(ap|ap.name.word.startsWith("Trans_"))){%]
-fixrec [%= actpara.name.word%] :: "[%=actpara.paramType()%] \<rightarrow> chan_event process"
+[%=transNoteComment(actpara.name.word)%]fixrec [%= actpara.name.word%] :: "[%=actpara.paramType()%] \<rightarrow> chan_event process"
 where
 [simp del] :\<open>[%= actpara.name.word%]\<cdot>n__id =
 	[%=parseActionOrMarker(actpara.circusAction, actpara)%] \<close>

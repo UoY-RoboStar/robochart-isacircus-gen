@@ -55,7 +55,12 @@ Composite states (RC2Z.eol, Rules 52 and 60). Generator conventions for printing
     of the node (isCompositePart), so that fixrec has no continuity obligation for Behaviour;
 (3) interleaving is printed as ||| (the notation of HOL-CSP).
 *]
-[%import "tupleSelection.eol";%][%import "toolkitFunctions.eol";%][%import "generatorErrors.eol";%][%var CHAN_EVENT_PLUGIN_THRESHOLD = 80;%]theory HOLCSP_[%=baseName%]_[%=ts%]
+[*14 Dec 2026 (decision of Fang): the GENERATOR WARNINGs about transition conditions that are ignored because they
+contain a clock expression (one comment line per transition, the text of the plugin's dialog; RC2Z.eol, comment
+above hasUntimedCondition) are printed at the beginning of the theory (transNotesHeader, before the theory line) and
+again before the fixrec of the Trans paragraph of the node container of the transition (transNoteComment). Only
+comments: the definitions are the same as without them.*]
+[%import "tupleSelection.eol";%][%import "toolkitFunctions.eol";%][%import "generatorErrors.eol";%][%var CHAN_EVENT_PLUGIN_THRESHOLD = 80;%][%=transNotesHeader(allTransParaNames())%]theory HOLCSP_[%=baseName%]_[%=ts%]
 	imports "RC_HOL-CSP.RoboChart_Library" HOL.Real
 begin
 
@@ -276,7 +281,7 @@ locale actions
 begin
 [*Trans*]
 [%for(grp in groups){ var grpOp = grp.at(0); var gparas = grp.at(1);%][%for(actpara in gparas.select(ap|ap.name.word.startsWith("Trans_"))){%]
-fixrec [%= actpara.name.word%] :: "[%=actpara.paramType()%] \<rightarrow> chan_event process"
+[%=transNoteComment(actpara.name.word)%]fixrec [%= actpara.name.word%] :: "[%=actpara.paramType()%] \<rightarrow> chan_event process"
 where
 [simp del] :\<open>[%= actpara.name.word%]\<cdot>n__id = 
 	[%=parseActionOrMarker(actpara.circusAction, actpara)%] \<close>

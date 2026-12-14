@@ -184,6 +184,13 @@ nodes and the full HOL-CSP are unchanged. The IsaCircus output also prints the T
   does not interrupt a load that is running: the load runs to its end and its result is shown (with the note above).
   A theory with an error is never finished in the server's sense; the server answers only after 600 s without
   progress (its watchdog), with or without Cancel, and the Verify job waits until then.
+- GENERATOR WARNING in the HOL-CSP theories (decision of Fang, 14 Dec 2026; no separate warning file): a transition
+  condition that is ignored because it contains a clock expression is now named, one comment
+  `(* GENERATOR WARNING: <the text of the dialog> *)` per transition, at the beginning of the full HOL-CSP theory and
+  of the stm core and the Trans core of the machine, and again before the definition of the machine's `Trans` (in
+  the Trans core: `Transc`). The IsaCircus theory prints it before `Trans`, now also for a machine inside a
+  controller (before, a controller model had the warning in no theory). Only comments are added; the definitions are
+  unchanged. The dialog shows the same texts as before, one per line.
 
 ## Known limitations
 

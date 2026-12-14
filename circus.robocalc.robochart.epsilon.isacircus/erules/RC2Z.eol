@@ -372,6 +372,18 @@ consolidated, or no answer); a FINISHED answer with the node complete is reporte
 the load ran to its end although Cancel was pressed. A Cancel pressed before the server sent the task id is sent as
 soon as the id is there. After Cancel no sledgehammer load and no recheck. Measured: the server's cancel did not
 interrupt a running use_theories (details in the comment of ServerRunner); not changed into killing the server.
+
+14 Dec 2026, branch controller-layer (Fang) / GENERATOR WARNING in the HOL-CSP theories, Chapter 4 Rules 54 and 83
+Decision of Fang (no separate warning file): the warning about a transition condition with a clock expression
+(hasUntimedCondition) is recorded per Trans paragraph of the node container of the transition (timedNoteParas) and
+put on that paragraph's generatorNote, one warning per line (attachTimedNotes); before, all of them were joined on
+the first action paragraph (timedNotes, removed). Templates (generatorErrors.eol transNoteComment, transNotesHeader,
+allTransParaNames; generatorNoteComment prints one comment per line): the full HOL-CSP, the stm core and the Trans
+core of each machine list the warnings of their transitions at the beginning of the file and again before the fixrec
+of Trans_<container FQN> (Transc_<container FQN> in the Trans core); the IsaCircus output prints them before the
+paragraph Trans_<container FQN>, now also for a machine of a controller (parseBasicProcess; before, a controller
+model had no warning in any theory, tm_ctl). Only comments: the definitions are unchanged (timed regression models
+regenerated and compared). The plugin's dialog shows the same texts, one per line.
 ******************************/
 
 
@@ -576,8 +588,12 @@ if(selMachines().size()>0){
 //Generator issue GG (22 Nov 2026): the warnings of createFunctionDefsAsAxParas (name clashes of imported
 //functions) on the first action paragraph (attribute generatorNote, read by the plugin and dev-tools; printed as
 //a comment by circusM2T.egl), as no paragraph exists when the functions are declared
-//the warnings about ignored timed conditions (29 Nov 2026), with those of GG
-functionNotes.addAll(timedNotes());
+//The warnings about ignored timed conditions (29 Nov 2026) are no longer put here (14 Dec 2026, decision of Fang):
+//each goes on the Trans paragraph of the node container of its transition (attachTimedNotes, below), so that the
+//HOL-CSP templates can print it at the beginning of each theory that contains the transition and before the
+//definition of that Trans (and of its Transc). The plugin and dev-tools still read every note once (GeneratorNotes
+//collects the generatorNote of every action paragraph), so the dialog shows the same texts as before.
+attachTimedNotes();
 if(functionNotes.size() > 0){
 	var notePara = Z!ActionPara.all().first();
 	if(notePara.isDefined()){
@@ -6440,10 +6456,20 @@ operation translatedContents(): Sequence{
    Warning: one per transition (4 Dec 2026, decision of Fang, as RoboTool's validator, which warns once per
    transition; until then one per container and source state, so two transitions from the same state gave one
    warning). It is also given where RoboTool gives none (t2 above), since the condition is ignored there too. Where
-   the warning appears: GeneratorNotes (attribute generatorNote of the first action paragraph, set at the end of the
-   main part of this file): the plugin shows it in a dialog and writes it to the Eclipse Error Log and to
-   ~/.isacircus/compile.log; dev-tools GenAll prints it on standard output; of the theories, only the IsaCircus output
-   prints it as a comment (* GENERATOR WARNING: ... *). */
+   the warning appears (since 14 Dec 2026, decision of Fang; before, it was on the first action paragraph and only
+   the IsaCircus output printed it, and not at all for a machine of a controller):
+   - in the Z model: attribute generatorNote of the Trans paragraph Trans_<container FQN> of the node container of
+     the transition, one warning per line (timedNoteParas, attachTimedNotes);
+   - GeneratorNotes (generatorNote of every action paragraph): the plugin shows it in a dialog and writes it to the
+     Eclipse Error Log and to ~/.isacircus/compile.log; dev-tools GenAll prints it on standard output;
+   - in the theories, as the comment (* GENERATOR WARNING: <the same text> *), one line per transition
+     (generatorErrors.eol): the full HOL-CSP, the stm core and the Trans core of the machine list the warnings of
+     their transitions at the beginning of the file and again before the fixrec of Trans_<container FQN> (stm core,
+     full HOL-CSP) or Transc_<container FQN> (Trans core); the IsaCircus output prints them before the paragraph
+     Trans_<container FQN>, also inside a controller process (parseBasicProcess). Only comments: no definition
+     changes.
+   A transition is recorded once per Trans paragraph: a machine with two instances in a controller has two Trans
+   paragraphs, each gets the warning. */
 operation RC!Transition hasUntimedCondition(): Boolean{
 	if(self.condition = null){
 		return false;
@@ -6454,8 +6480,14 @@ operation RC!Transition hasUntimedCondition(): Boolean{
 			tname = self.name + " ";
 		}
 		var note = "The condition of transition " + tname + "of " + self.eContainer().name + " (" + self.source.name + " to " + self.target.name + ") uses timed expressions; it is ignored, as in RoboTool's untimed semantics.";
-		if(not timedNotes().includes(note)){
-			timedNotes().add(note);
+		//the Trans paragraph of the node container (the same name as the one the translation of the transition
+		//calls, Rules 53/54); called for Trans and for Transc, recorded once
+		var paraName = "Trans_" + nc(self).FQN();
+		if(not timedNoteParas().containsKey(paraName)){
+			timedNoteParas().put(paraName, new Sequence);
+		}
+		if(not timedNoteParas().get(paraName).includes(note)){
+			timedNoteParas().get(paraName).add(note);
 		}
 		return false;
 	}
@@ -6482,9 +6514,31 @@ operation hasTimedExpr(e: Any): Boolean{
 	return false;
 }
 
+//the warnings about ignored timed conditions, by the name of the Trans paragraph of their node container, in the
+//order of translation (14 Dec 2026; before, one list timedNotes for the first action paragraph)
 @cached
-operation timedNotes(): Sequence{
-	return new Sequence;
+operation timedNoteParas(): Map{
+	return new Map;
+}
+
+//14 Dec 2026: puts the warnings of timedNoteParas on their Trans paragraphs (generatorNote, one warning per line;
+//the templates print each line as one comment). A Trans paragraph that is not found (not expected) gets nothing
+//lost: its warnings go to the first action paragraph, as before 14 Dec 2026.
+operation attachTimedNotes(){
+	for(paraName in timedNoteParas().keySet()){
+		var notes = timedNoteParas().get(paraName);
+		var para = Z!ActionPara.all().selectOne(p|p.name.isDefined() and p.name.word = paraName);
+		if(not para.isDefined()){
+			para = Z!ActionPara.all().first();
+		}
+		if(para.isDefined()){
+			if(para.generatorNote.isDefined() and para.generatorNote <> ""){
+				para.generatorNote = para.generatorNote + "\n" + notes.concat("\n");
+			} else {
+				para.generatorNote = notes.concat("\n");
+			}
+		}
+	}
 }
 
 operation containerOfKind(e: Any, kind: String): Any{

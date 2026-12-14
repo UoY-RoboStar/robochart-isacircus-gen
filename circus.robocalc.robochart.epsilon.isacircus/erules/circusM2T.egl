@@ -269,6 +269,11 @@ end
 		("line 177, actpara = " + actpara.name).println();
 		
 		("line 177, actpara.circusAction = " + actpara.circusAction).println();
+		//14 Dec 2026 (decision of Fang): the GENERATOR WARNINGs about ignored timed conditions also for the machines
+		//of a controller (before, only the branch without process paragraphs printed warnings, so a controller
+		//model had none): before the paragraph Trans_<container FQN>, one comment per transition
+		//(generatorErrors.eol, transNoteComment; "" for every other paragraph)
+		str = str + transNoteComment(actpara.name.word);
 		str = str + "\"" + actpara.nameWithSig() + " = " + parseActionOrMarker(actpara.circusAction, actpara) + "\"";
 		if(hasMore){
 

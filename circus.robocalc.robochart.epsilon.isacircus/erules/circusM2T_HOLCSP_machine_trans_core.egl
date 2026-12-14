@@ -6,7 +6,10 @@ Transc paragraphs (one per node container), the two lemmas of each and the DDLF 
 theory of the model. Replaces the Trans core of the whole model (one file with the Transc paragraphs of all
 machines), which is no longer generated (Fang, 2 Dec 2026). The text of each Transc and of its lemmas, and the
 lemma names, are those of that file (printing code of circusM2T_HOLCSP_trans_core.egl, imported).*]
-[%import "circusM2T_HOLCSP_trans_core.egl";%][%import "splitByMachine.eol";%][%var CHAN_EVENT_PLUGIN_THRESHOLD = 80;%]theory HOLCSP_trans_core_[%=ownerFQN(machine)%]_[%=ts%]
+[*14 Dec 2026 (decision of Fang): the GENERATOR WARNINGs about ignored timed conditions of the transitions of this
+machine, at the beginning of the theory and before the fixrec of their Transc (generatorErrors.eol, transNotesHeader,
+transNoteComment: the warnings of Trans_<container FQN> for Transc_<container FQN>). Only comments.*]
+[%import "circusM2T_HOLCSP_trans_core.egl";%][%import "splitByMachine.eol";%][%var CHAN_EVENT_PLUGIN_THRESHOLD = 80;%][%=transNotesHeader(machineParas(machine).select(p|p.isTypeOf(Z!ActionPara) and p.name.word.startsWith("Transc_")).collect(p|p.name.word))%]theory HOLCSP_trans_core_[%=ownerFQN(machine)%]_[%=ts%]
 	imports "HOLCSP_common_[%=baseName%]_[%=ts%]"
 begin
 
@@ -51,7 +54,7 @@ abbreviation "SSTOP \<equiv> SSTOP_aux share"
 locale trans_core_action
 begin
 [%for(actpara in transcs){%]
-fixrec [%= actpara.name.word%] :: "[%=actpara.paramType()%] \<rightarrow> chan_event process"
+[%=transNoteComment(actpara.name.word)%]fixrec [%= actpara.name.word%] :: "[%=actpara.paramType()%] \<rightarrow> chan_event process"
 where
 [simp del] :\<open>[%= actpara.name.word%]\<cdot>n__id =
 	[%=parseActionOrMarker(actpara.circusAction, actpara)%] \<close>

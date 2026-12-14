@@ -61,14 +61,60 @@ operation missingActionMarker(owner: Any): String{
 	return generatorErrorMarker("missing_action", name);
 }
 
-//16 Nov 2026: the warning of RC2Z on paragraph p (attribute generatorNote of ActionPara; at present set only
-//for the name clash of GG, on the first action paragraph; until 23 Nov 2026 also by the removed exit-action
-//check exitTriggerConflicts on Behaviour_<state>) as an Isabelle comment line, or "" if there is none.
-//Printed by circusM2T_HOLCSP.egl at a composite state and by circusM2T.egl before the paragraph.
+//16 Nov 2026: the warning of RC2Z on paragraph p (attribute generatorNote of ActionPara: the name clash of GG and
+//the notes about operations on the first action paragraph, and since 14 Dec 2026 the ignored timed conditions on
+//the Trans paragraph of their node container; until 23 Nov 2026 also the removed exit-action check
+//exitTriggerConflicts on Behaviour_<state>) as Isabelle comment lines, or "" if there is none. Since 14 Dec 2026 one
+//comment per line of the note (RC2Z separates the timed warnings, one per transition, by line breaks; the other
+//notes have none, so their comment is the same as before). Printed by circusM2T_HOLCSP.egl at a composite state and
+//by circusM2T.egl before the paragraph; the timed warnings by the operations below.
 operation generatorNoteComment(p: Any): String{
 	if(p.isDefined() and p.isKindOf(Z!ActionPara) and p.generatorNote.isDefined() and p.generatorNote <> ""){
-		var note = p.generatorNote.replace("\\*\\)", "* )").replace("\\(\\*", "( *");
-		return "(* GENERATOR WARNING: " + note + " *)\r\n";
+		var res = "";
+		for(line in p.generatorNote.split("\n")){
+			if(line <> ""){
+				var note = line.replace("\\*\\)", "* )").replace("\\(\\*", "( *");
+				res = res + "(* GENERATOR WARNING: " + note + " *)\r\n";
+			}
+		}
+		return res;
 	}
 	return "";
+}
+
+//14 Dec 2026 (decision of Fang: the GENERATOR WARNING goes into the HOL-CSP theories, no separate warning file):
+//the warnings about ignored conditions with clock expressions (RC2Z.eol, comment above hasUntimedCondition) are on
+//the Trans paragraph Trans_<container FQN> of the node container of the transition. transNoteComment(name) gives
+//them as comment lines, one per transition, for the paragraph name = Trans_<container FQN> or Transc_<container FQN>
+//(the Trans core: its Transc has the transitions of that Trans); "" if there are none. Printed before the fixrec of
+//that paragraph. transNotesHeader(names) gives those of all the paragraphs named, for the beginning of a theory: the
+//full HOL-CSP all Trans paragraphs, the stm core those of its machine, the Trans core the Transc of its machine.
+//Comments only: the definitions are not changed.
+operation transNoteComment(name: String): String{
+	var transName = name;
+	if(name.startsWith("Transc_")){
+		transName = "Trans_" + name.substring(7);
+	}
+	if(not transName.startsWith("Trans_")){
+		return "";
+	}
+	var para = Z!ActionPara.all().selectOne(p|p.name.isDefined() and p.name.word = transName);
+	return generatorNoteComment(para);
+}
+
+operation transNotesHeader(names: Collection): String{
+	var res = "";
+	var done = new Set;
+	for(n in names){
+		if(not done.includes(n)){
+			done.add(n);
+			res = res + transNoteComment(n);
+		}
+	}
+	return res;
+}
+
+//names of all Trans paragraphs of the Z model (also those inside controller processes), in model order
+operation allTransParaNames(): Sequence{
+	return Z!ActionPara.all().select(p|p.name.isDefined() and p.name.word.startsWith("Trans_")).collect(p|p.name.word);
 }
