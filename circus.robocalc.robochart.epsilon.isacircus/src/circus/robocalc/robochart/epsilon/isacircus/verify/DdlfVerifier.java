@@ -77,6 +77,11 @@ public class DdlfVerifier {
         public int expected = -1;
         public int loads = 0;
         public boolean fileChanged = false;
+        /** true if a load was stopped (the server answered FAILED, or the theory was not finished). */
+        public boolean stopped = false;
+        /** remarks of the loads for the user, e.g. "Cancel was pressed when the load had already finished" (14 Dec
+         *  2026); printed after the result. */
+        public final List<String> notes = new ArrayList<>();
     }
 
     private final TheoryRunner runner;
@@ -155,8 +160,18 @@ public class DdlfVerifier {
         final List<String> errors = new ArrayList<>();
     }
 
+    /** notes and stops of the loads of the current verify run (copied into its Report) */
+    private final List<String> loadNotes = new ArrayList<>();
+    private boolean loadStopped = false;
+
+    private void noteOf(String what, TheoryRunner.Result r) {
+        if (r.note != null) loadNotes.add(what + ": " + r.note);
+        if (r.aborted) loadStopped = true;
+    }
+
     private Load load(Path thy, Map<String, Lemma> lemmas) throws IOException, InterruptedException {
         TheoryRunner.Result r = runner.run(thy);
+        noteOf(thy.getFileName().toString().contains("_ddlf_r") ? "recheck" : "first load", r);
         Load ld = new Load();
         ld.aborted = r.aborted;
         ld.abortReason = r.abortReason;
@@ -213,6 +228,8 @@ public class DdlfVerifier {
 
     public Report verify(Path thy) throws IOException, InterruptedException {
         Report rep = new Report();
+        loadNotes.clear();
+        loadStopped = false;
         List<String> original = readLines(thy);
         Map<String, Lemma> lemmas = lemmas(original);
         for (Lemma l : lemmas.values()) {
@@ -278,7 +295,13 @@ public class DdlfVerifier {
             }
         }
 
-        if (!toHammer.isEmpty() && !first.aborted) {
+        // after Cancel no further load is started (14 Dec 2026): the first load's result stands, the lemmas that would
+        // need sledgehammer stay INCONCLUSIVE
+        if (!toHammer.isEmpty() && !first.aborted && runner.stopRequested()) {
+            for (String name : toHammer.keySet()) {
+                rep.lemmas.get(name).detail = "sledgehammer not run: Cancel was pressed";
+            }
+        } else if (!toHammer.isEmpty() && !first.aborted) {
             hammerAndWriteBack(thy, original, lemmas, toHammer, rep);
         }
 
@@ -295,6 +318,8 @@ public class DdlfVerifier {
                 lr.detail += "; WARNING: a counterexample was also reported (" + cname + ")";
             }
         }
+        rep.notes.addAll(loadNotes);
+        rep.stopped = loadStopped;
         return rep;
     }
 
@@ -344,6 +369,7 @@ public class DdlfVerifier {
             Files.deleteIfExists(copy);
         }
         rep.loads++;
+        noteOf("sledgehammer load", r);
 
         Map<String, String[]> found = new LinkedHashMap<>();   // lemma -> suggestions
         for (Map.Entry<String, Integer> e : toHammer.entrySet()) found.put(e.getKey(), new String[e.getValue()]);
@@ -383,6 +409,13 @@ public class DdlfVerifier {
             }
         }
         if (writeBack.isEmpty()) return;
+        if (runner.stopRequested()) {
+            // Cancel pressed: the suggestions are not rechecked and not written into the file (14 Dec 2026)
+            for (String name : writeBack.keySet()) {
+                rep.lemmas.get(name).detail = "sledgehammer found proofs, not rechecked and not written back: Cancel was pressed";
+            }
+            return;
+        }
 
         List<String> written = apply(original, lemmas, writeBack);
         log.accept("Load 3 (recheck after write-back of " + writeBack.size() + " lemma(s)): " + thy.getFileName());

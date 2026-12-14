@@ -79,6 +79,7 @@ public class DdlfCheck {
             // to the Error Log and compile.log, not into the result; decision of Fang, 14 Dec 2026)
             String proofLog = DdlfVerifier.proofLog(rep, thy.toString());
             if (!proofLog.isEmpty()) System.out.print("   log:\n" + proofLog.replaceAll("(?m)^", "   "));
+            for (String n : rep.notes) System.out.println("   note: " + n);
             System.out.println("   loads: " + rep.loads + ", " + (System.currentTimeMillis() - t0) / 1000 + " s"
                 + (rep.fileChanged ? ", file written back: " + thy : ""));
             for (DdlfVerifier.LemmaReport lr : rep.lemmas.values()) {

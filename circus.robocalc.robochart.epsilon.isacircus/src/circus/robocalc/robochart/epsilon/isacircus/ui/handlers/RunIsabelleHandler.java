@@ -186,7 +186,10 @@ public class RunIsabelleHandler extends AbstractHandler {
         DdlfVerifier verifier = new DdlfVerifier(runner, dual::println);
         DdlfVerifier.Report report = verifier.verify(Paths.get(thyAbsPath));
 
-        if (monitor.isCanceled()) { dual.println("⛔ Cancelled."); }
+        // 14 Dec 2026 (decision of Fang): "Cancelled" only when the server really stopped a load (DdlfVerifier
+        // Report.stopped); if the loads had already finished, the result below is the real one and its notes say that
+        // Cancel was pressed after the end of the load
+        if (monitor.isCanceled() && report.stopped) { dual.println("⛔ Cancelled: the server stopped the load."); }
         dual.println("\n========== VERIFICATION RESULT ==========");
         if (report.lemmas.isEmpty()) {
             dual.println("⚠️  No _ddlf lemma and no DDLF_RESULT line found: nothing was checked.");
@@ -208,6 +211,7 @@ public class RunIsabelleHandler extends AbstractHandler {
             dual.logOnly(proofLog);
             CompileLog.info("Verify " + thyAbsPath + ":\n" + proofLog);
         }
+        for (String n : report.notes) dual.println("ℹ️  " + n);
         dual.println("Isabelle loads: " + report.loads);
         dual.println("==========================================\n");
     }

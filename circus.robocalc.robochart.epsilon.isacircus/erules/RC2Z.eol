@@ -364,6 +364,14 @@ Not in EOL (verify/DdlfVerifier, ui/handlers/RunIsabelleHandler, dev-tools DdlfC
 the result only as "proved", whether the method proved it or the written-back sledgehammer lines did; how it was
 proved, the suggestions and the written-back lines go to the log (Error Log, ~/.isacircus/compile.log, the run's
 isabelle_log file). The other verdicts are shown as before.
+
+14 Dec 2026, branch controller-layer (Fang) / Cancel of Verify
+Not in EOL (verify/ServerRunner, TheoryRunner, DdlfVerifier, ui/handlers/RunIsabelleHandler, dev-tools DdlfCheck):
+"Cancelled" only when the server really stopped the load (FAILED, or FINISHED with the checked node cancelled or not
+consolidated, or no answer); a FINISHED answer with the node complete is reported as the real result with a note that
+the load ran to its end although Cancel was pressed. A Cancel pressed before the server sent the task id is sent as
+soon as the id is there. After Cancel no sledgehammer load and no recheck. Measured: the server's cancel did not
+interrupt a running use_theories (details in the comment of ServerRunner); not changed into killing the server.
 ******************************/
 
 

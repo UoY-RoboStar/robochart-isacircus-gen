@@ -176,6 +176,14 @@ nodes and the full HOL-CSP are unchanged. The IsaCircus output also prints the T
   lines written into the file are written to the log: the Eclipse Error Log, `~/.isacircus/compile.log` and the
   run's file in `isabelle_log/` (dev-tools DdlfCheck prints them after the result, under `log:`). The text of the
   other verdicts (COUNTEREXAMPLE, INCONCLUSIVE) is unchanged.
+- Cancel of Verify: the result says "Cancelled" only when Isabelle really stopped the load. If the server answers
+  with the finished load, the real result is shown, with the note that Cancel was pressed but the load ran to its end
+  (it had already finished, or the cancel did not interrupt it). A Cancel pressed before the server has given the
+  load its task id is now sent as soon as the id arrives (before, it was not sent at all). After Cancel, sledgehammer
+  and the recheck are not run. Known limitation (measured with Isabelle2025-2): the server accepts the cancel but
+  does not interrupt a load that is running: the load runs to its end and its result is shown (with the note above).
+  A theory with an error is never finished in the server's sense; the server answers only after 600 s without
+  progress (its watchdog), with or without Cancel, and the Verify job waits until then.
 
 ## Known limitations
 
