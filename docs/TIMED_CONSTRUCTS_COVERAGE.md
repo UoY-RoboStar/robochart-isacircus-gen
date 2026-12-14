@@ -23,8 +23,15 @@ RoboTool 1.3's generator jar (`circus.robocalc.robochart.generator.csp.Main fals
   a communication `e <{d}`, `out!x <{d}`).
 - `wait(e)`, where e is a duration or an interval `[a, b]` (a RangeExp).
 - `since(C)` (ClockExp) and `sinceEntry(S)` (StateClockExp) ONLY in a transition condition, and only as an operand
-  of a comparison (`clockExpOnlySupportedComparator`; read from the validator's method names and the messages
-  of the tests, the validator's source was not read). In a statement they are errors ("Timed expression not allowed
+  of a comparison. Source of this (read on 14 Dec 2026: robochart-textual dcde897, `RoboChartValidator.xtend`): the
+  check `clockExpOnlySupportedComparator` (lines 1654-1667) now calls only the type check `checkClockExpWellTyped`
+  (lines 1697-1791): the direct parent of the clock expression must be `<`, `<=`, `>`, `>=` or `=` ("Unsupported use
+  of timed expression" otherwise) and the other operand of type nat or real ("Timed expression being compared should
+  be of type nat or real" otherwise). The former restriction, `clockExpOnlySupported` (the other operand must be a
+  constant; a warning "Timed expression is not constant" otherwise), is commented out there ("No longer needed in
+  revised form of TE4"). So the comparison is still required, by the type check; a comparison with a non-constant
+  operand is no longer warned about. (Before 14 Dec 2026 this item was written from the validator's method names
+  and the messages of the tests only.) In a statement they are errors ("Timed expression not allowed
   in action", `statementNoTimedExpressions`), as under `in` or in an assignment ("Unsupported use of timed
   expression", `clockExpOnlySupported`). Test `tm_since_invalid.rct`: RoboTool's generator refuses it (exit 2), this
   generator's checks refuse it with the same messages (GenAll exit 3). So the only places where a clock expression

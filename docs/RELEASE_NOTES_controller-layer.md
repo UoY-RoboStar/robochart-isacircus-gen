@@ -162,6 +162,15 @@ trigger `e?x` is followed by `assume True (Transc n) ((SSTOP /\ guar True (set_x
 meaning is unchanged; after a violated invariant the transition no longer continues. Only the Trans core: Trans, the
 nodes and the full HOL-CSP are unchanged. The IsaCircus output also prints the Transc paragraphs, so they change there.
 
+## Changes of 14 Dec 2026
+
+- Documentation of the timed constructs (comment above `hasUntimedCondition` in RC2Z.eol,
+  `docs/TIMED_CONSTRUCTS_COVERAGE.md`): RoboTool's validator has its own `isClockExp`, line by line the same as the CSP
+  generator's but a separate function, and gives no warning for a clock expression under an `if` expression either
+  (checked with RoboTool 1.3's validator on the test `tm_since_cond`: warnings for t1 and t3 only). The validator's
+  check that `since`/`sinceEntry` is an operand of a comparison is now only a type check; its former restriction to
+  comparisons with a constant is commented out. No change of the output.
+
 ## Known limitations
 
 - IsaCircus output of a model with two or more controllers or with a module: all action paragraphs are in the
