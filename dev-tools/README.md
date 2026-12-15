@@ -55,7 +55,7 @@ write the full suggestions back (`subgoal using … by …`, one per subgoal) an
 line counts. Verdicts: DEADLOCK FREE, COUNTEREXAMPLE (nitpick, not potentially spurious, or quickcheck in the
 `_findcounterexample` lemma), INCONCLUSIVE (method time limit, method failed, no sledgehammer proof, recheck failed).
 
-- Each THY is copied into `DIR/<n>/` (default `ddlf-check-out`) and checked there; the input is not changed. With
+- Each THY is copied into `DIR/<n>/` (default `ddlf-check-out`), with the theories it imports from its own folder (e.g. the common theory of a per-machine Trans core; since 15 Dec 2026), and checked there; the input is not changed. With
   `--in-place` the file itself is checked and the proofs are written back into it.
 - Isabelle: `isabelle process_theories -l RC_HOL-CSP -O -f THY`, one load at a time, through
   `dev-tools/isabelle-run.sh` (setsid; records the process groups of all descendants and stops exactly those;

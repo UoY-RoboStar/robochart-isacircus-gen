@@ -111,6 +111,11 @@ operation transNotesHeader(names: Collection): String{
 			res = res + transNoteComment(n);
 		}
 	}
+	//15 Dec 2026 (decision of Fang): the templates print the theory keyword in the same expression, right after this
+	//header (transNotesHeader(...) + "theory "), so that it starts a line of its own. Before, the template text
+	//"theory" followed the expression, and the line break of the last comment did not reach the output ("... *)\rtheory
+	//...": EGL drops the final \n of an expression output that is followed by text on the same template line). Isabelle
+	//read it, but Verify (DdlfVerifier.renamed) did not find the header and every load of a renamed copy failed.
 	return res;
 }
 

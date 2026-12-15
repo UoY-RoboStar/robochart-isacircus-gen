@@ -256,7 +256,7 @@ lemma [%=z.version%][%=actpara.lemmaSuffix()%]_trans_core_ddlf:
   
 lemma [%=z.version%][%=actpara.lemmaSuffix()%]_trans_core_findcounterexample:
   "deadlock_free\<^sub>S\<^sub>K\<^sub>I\<^sub>P\<^sub>S (\<sqinter> n \<in> UNIV. [%= actpara.name.word%]\<cdot>n)"
-  apply (ddlf_timeout [%=z.version%][%=actpara.lemmaSuffix()%]_trans_core_findcounterexample 900 \<open>find_counterexample P_def: [%= actpara.name.word%].simps\<close>)
+  apply (ddlf_find_counterexample [%=z.version%][%=actpara.lemmaSuffix()%]_trans_core_findcounterexample [%=z.version%][%=actpara.lemmaSuffix()%]_trans_core_ddlf 900 \<open>find_counterexample P_def: [%= actpara.name.word%].simps\<close>)
   [%=counterexampleSearchLine(z.version + actpara.lemmaSuffix() + "_trans_core_findcounterexample", actpara)%]
   oops
 
@@ -276,7 +276,8 @@ limited). A method stopped by the limit prints DDLF_TIMEOUT <lemma> <time>, is r
 (so done fails; the method does not raise an error, which in a batch run would stop the theory); for a lemma that is not
 proved and was recorded, the line is TIMEOUT <time> instead of FAILED or MISSING (verdict: inconclusive). The same
 wrapper limits find_counterexample in the findcounterexample lemma (its DDLF_TIMEOUT line has no DDLF_RESULT), with a
-limit of its own, 900 s (15 Dec 2026, decision of Fang; see counterexampleSearchLine).*]
+limit of its own, 900 s, and not at all when the deadlock-freedom lemma is proved (15 Dec 2026, decisions of Fang;
+ddlf_find_counterexample, see counterexampleSearchLine).*]
 ML \<open>
   fun ddlf_result name =
     let
@@ -416,6 +417,11 @@ end
 //    written-back sledgehammer lines (rule of 3 Dec 2026), so GasAnalysis with its invariants was INCONCLUSIVE
 //    although proved. nitpick can choose values for such constants and still runs. A comment before the command
 //    names the constants.
+//(d) 15 Dec 2026 (decision of Fang): the first step is ddlf_find_counterexample <lemma> <ddlf lemma> 900 (...)
+//    instead of ddlf_timeout <lemma> 900 (...): when the deadlock-freedom lemma X_trans_core_ddlf just before is
+//    proved, it does no work and prints DDLF_CE_NOT_NEEDED, and ddlf_counterexample_search runs nothing; otherwise it
+//    is the same as before. The test is made in the theory (RC_HOL-CSP Proof_Methods), so it holds in every load of
+//    Verify: first load as before when the method did not prove the lemma, recheck after write-back skipped.
 operation counterexampleSearchLine(lemma: String, actpara: Any): String{
 	var undef = undefinedConstsUsedBy(Sequence{actpara});
 	if(undef.isEmpty()){

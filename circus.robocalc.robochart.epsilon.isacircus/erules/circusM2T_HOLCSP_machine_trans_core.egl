@@ -9,7 +9,7 @@ lemma names, are those of that file (printing code of circusM2T_HOLCSP_trans_cor
 [*14 Dec 2026 (decision of Fang): the GENERATOR WARNINGs about ignored timed conditions of the transitions of this
 machine, at the beginning of the theory and before the fixrec of their Transc (generatorErrors.eol, transNotesHeader,
 transNoteComment: the warnings of Trans_<container FQN> for Transc_<container FQN>). Only comments.*]
-[%import "circusM2T_HOLCSP_trans_core.egl";%][%import "splitByMachine.eol";%][%var CHAN_EVENT_PLUGIN_THRESHOLD = 80;%][%=transNotesHeader(machineParas(machine).select(p|p.isTypeOf(Z!ActionPara) and p.name.word.startsWith("Transc_")).collect(p|p.name.word))%]theory HOLCSP_trans_core_[%=ownerFQN(machine)%]_[%=ts%]
+[%import "circusM2T_HOLCSP_trans_core.egl";%][%import "splitByMachine.eol";%][%var CHAN_EVENT_PLUGIN_THRESHOLD = 80;%][%=transNotesHeader(machineParas(machine).select(p|p.isTypeOf(Z!ActionPara) and p.name.word.startsWith("Transc_")).collect(p|p.name.word)) + "theory "%]HOLCSP_trans_core_[%=ownerFQN(machine)%]_[%=ts%]
 	imports "HOLCSP_common_[%=baseName%]_[%=ts%]"
 begin
 
@@ -66,7 +66,7 @@ lemma [%=z.version%][%=actpara.lemmaSuffix()%]_trans_core_ddlf:
 
 lemma [%=z.version%][%=actpara.lemmaSuffix()%]_trans_core_findcounterexample:
   "deadlock_free\<^sub>S\<^sub>K\<^sub>I\<^sub>P\<^sub>S (\<sqinter> n \<in> UNIV. [%= actpara.name.word%]\<cdot>n)"
-  apply (ddlf_timeout [%=z.version%][%=actpara.lemmaSuffix()%]_trans_core_findcounterexample 900 \<open>find_counterexample P_def: [%= actpara.name.word%].simps\<close>)
+  apply (ddlf_find_counterexample [%=z.version%][%=actpara.lemmaSuffix()%]_trans_core_findcounterexample [%=z.version%][%=actpara.lemmaSuffix()%]_trans_core_ddlf 900 \<open>find_counterexample P_def: [%= actpara.name.word%].simps\<close>)
   [%=counterexampleSearchLine(z.version + actpara.lemmaSuffix() + "_trans_core_findcounterexample", actpara)%]
   oops
 

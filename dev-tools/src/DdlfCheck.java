@@ -67,6 +67,12 @@ public class DdlfCheck {
                 Files.createDirectories(dir);
                 thy = dir.resolve(f.getFileName());
                 Files.copy(f, thy, StandardCopyOption.REPLACE_EXISTING);
+                // the theories it imports from its own folder (e.g. the common theory HOLCSP_common_<model>_<ts> of a
+                // per-machine Trans core) go with it, else the copy does not load (15 Dec 2026, decision of Fang;
+                // before, only the file itself was copied)
+                for (Path dep : ProcessTheoriesRunner.localImports(f, new ArrayList<>())) {
+                    Files.copy(dep, dir.resolve(dep.getFileName()), StandardCopyOption.REPLACE_EXISTING);
+                }
             }
             System.out.println("== " + f);
             long t0 = System.currentTimeMillis();

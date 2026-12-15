@@ -60,7 +60,7 @@ contain a clock expression (one comment line per transition, the text of the plu
 above hasUntimedCondition) are printed at the beginning of the theory (transNotesHeader, before the theory line) and
 again before the fixrec of the Trans paragraph of the node container of the transition (transNoteComment). Only
 comments: the definitions are the same as without them.*]
-[%import "tupleSelection.eol";%][%import "toolkitFunctions.eol";%][%import "generatorErrors.eol";%][%var CHAN_EVENT_PLUGIN_THRESHOLD = 80;%][%=transNotesHeader(allTransParaNames())%]theory HOLCSP_[%=baseName%]_[%=ts%]
+[%import "tupleSelection.eol";%][%import "toolkitFunctions.eol";%][%import "generatorErrors.eol";%][%var CHAN_EVENT_PLUGIN_THRESHOLD = 80;%][%=transNotesHeader(allTransParaNames()) + "theory "%]HOLCSP_[%=baseName%]_[%=ts%]
 	imports "RC_HOL-CSP.RoboChart_Library" HOL.Real
 begin
 

@@ -12,7 +12,7 @@ that of the full HOL-CSP template (imported), whose output is unchanged; the ord
 [*14 Dec 2026 (decision of Fang): the GENERATOR WARNINGs about ignored timed conditions of the transitions of this
 machine, at the beginning of the theory and before the fixrec of their Trans (generatorErrors.eol, transNotesHeader,
 transNoteComment). Only comments.*]
-[%import "circusM2T_HOLCSP.egl";%][%import "splitByMachine.eol";%][%var CHAN_EVENT_PLUGIN_THRESHOLD = 80;%][%=transNotesHeader(machineParas(machine).select(p|p.isTypeOf(Z!ActionPara) and p.name.word.startsWith("Trans_")).collect(p|p.name.word))%]theory HOLCSP_stm_core_[%=machine%]_[%=ts%]
+[%import "circusM2T_HOLCSP.egl";%][%import "splitByMachine.eol";%][%var CHAN_EVENT_PLUGIN_THRESHOLD = 80;%][%=transNotesHeader(machineParas(machine).select(p|p.isTypeOf(Z!ActionPara) and p.name.word.startsWith("Trans_")).collect(p|p.name.word)) + "theory "%]HOLCSP_stm_core_[%=machine%]_[%=ts%]
 	imports "HOLCSP_common_[%=baseName%]_[%=ts%]"
 begin
 

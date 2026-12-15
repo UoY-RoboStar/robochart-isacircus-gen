@@ -200,6 +200,17 @@ nodes and the full HOL-CSP are unchanged. The IsaCircus output also prints the T
   only nitpick is run, not quickcheck (a comment in the theory names the constants): quickcheck stopped with "No code
   equations for ...", and that error made Verify discard a proof found by sledgehammer. The rule that a recheck
   with any error does not count is unchanged.
+- Fixed: Verify failed on every model with a GENERATOR WARNING (since 14 Dec 2026): the theory began with
+  `*)theory ...` on one line, and the copy that Verify loads was not renamed. The keyword `theory` now starts its own
+  line, and Verify also renames a theory whose keyword follows a comment on the same line. dev-tools `DdlfCheck --out`
+  now also copies the theories of the same directory that the checked theory imports (e.g. `HOLCSP_common_...`).
+- No counterexample search for a proved machine (decision of Fang, 15 Dec 2026; needs RC_HOL-CSP with
+  `ddlf_find_counterexample`, AG-dev trigger-fqn-naming 4185d1c or later): when the deadlock-freedom lemma
+  `X_trans_core_ddlf` is proved, the findcounterexample lemma runs neither `find_counterexample` nor nitpick nor
+  quickcheck and prints `DDLF_CE_NOT_NEEDED <lemma> deadlock-freedom lemma <X_trans_core_ddlf> proved`. This is
+  decided in each load: in Verify, the first load searches as before when the proof method did not prove the lemma,
+  the recheck after sledgehammer's proofs are written back skips the search. When the lemma is not proved the
+  behaviour is unchanged; the verdicts of Verify are unchanged.
 
 ## Known limitations
 

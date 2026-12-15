@@ -33,6 +33,10 @@ import java.util.regex.Pattern;
  *     (decision of Fang) the generated lemma then runs neither nitpick nor quickcheck (ddlf_counterexample_search of
  *     RC_HOL-CSP prints DDLF_CE_SKIPPED), so there is no counterexample and, unless the lemma is proved, the verdict
  *     is INCONCLUSIVE.
+ *     Since 15 Dec 2026 (decision of Fang) the X_findcounterexample lemma does no work at all when X_ddlf is proved
+ *     in the same load (ddlf_find_counterexample prints DDLF_CE_NOT_NEEDED): in the first load when the method proves
+ *     it, in the recheck when the written-back lines prove it. The verdicts below are unchanged: a counterexample is
+ *     only looked at for a lemma that is not proved.
  *  5. Verdict per lemma: DEADLOCK_FREE (PROVED by the method, or after write-back and recheck), COUNTEREXAMPLE
  *     (not proved, and nitpick (not "potentially spurious") or quickcheck found a counterexample in the lemma
  *     X_findcounterexample of the same machine), INCONCLUSIVE (everything else: method time limit, method
@@ -356,12 +360,7 @@ public class DdlfVerifier {
             }
             sh.add("  oops");
         }
-        for (int i = 0; i < sh.size(); i++) {
-            if (sh.get(i).trim().startsWith("theory ")) {
-                sh.set(i, sh.get(i).replaceFirst("theory\\s+\\S+", "theory " + copyName));
-                break;
-            }
-        }
+        sh = renamed(sh, copyName);
         writeLines(copy, sh);
         log.accept("Load 2 (sledgehammer, " + shLine.size() + " subgoal(s) of " + toHammer.size() + " lemma(s)): "
             + copy.getFileName());
@@ -478,12 +477,21 @@ public class DdlfVerifier {
         }
     }
 
-    /** The lines with the theory name of the header replaced by name. */
+    /** The theory header: the keyword theory at the start of a line, or after the end of a comment on the same line
+     *  (15 Dec 2026, decision of Fang). The HOL-CSP theories generated from 14 Dec 2026 (GENERATOR WARNING comments at
+     *  the beginning) until the template fix of 15 Dec 2026 have the last comment and the header on one line
+     *  ("... *)\rtheory X"; lines are split at \n only, see readLines); before this change, only a line starting with
+     *  "theory " was renamed, so the copy kept the old theory name and every load of it failed ("Bad theory name"). */
+    private static final Pattern HEADER = Pattern.compile("^(\\s*|.*?\\*\\)\\s*)theory\\s+\\S+");
+
+    /** The lines with the theory name of the header (the first line matching HEADER) replaced by name; used for the
+     *  copies of the first load and the recheck and for the sledgehammer copy. */
     static List<String> renamed(List<String> lines, String name) {
         List<String> out = new ArrayList<>(lines);
         for (int i = 0; i < out.size(); i++) {
-            if (out.get(i).trim().startsWith("theory ")) {
-                out.set(i, out.get(i).replaceFirst("theory\\s+\\S+", "theory " + name));
+            Matcher m = HEADER.matcher(out.get(i));
+            if (m.find()) {
+                out.set(i, m.group(1) + "theory " + name + out.get(i).substring(m.end()));
                 break;
             }
         }

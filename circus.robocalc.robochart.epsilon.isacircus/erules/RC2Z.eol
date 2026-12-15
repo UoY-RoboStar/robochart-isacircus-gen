@@ -399,6 +399,22 @@ circusM2T_HOLCSP_trans_core.egl, used by the per-machine template): quickcheck s
 ..." and, by the rule of 3 Dec 2026 (unchanged), the error made Verify discard the written-back sledgehammer lines
 (GasAnalysis with the ITP invariants: INCONCLUSIVE although proved). DdlfVerifier: only the text for a timed-out
 search.
+
+15 Dec 2026, branch controller-layer (Fang) / theory keyword on its own line; no counterexample search for a proved lemma
+Decisions of Fang (15 Dec 2026). (a) Since 14 Dec 2026 (GENERATOR WARNING) the full HOL-CSP, the stm core and the
+Trans core of a machine with a warning began with "*)theory ..." on one line: EGL drops the last line break of a
+[%= %] output followed by text on the same template line, so Verify (DdlfVerifier, which looked for "theory" at the
+beginning of a line to rename the copy) failed on every such model. The templates now print "theory " in the same
+expression as transNotesHeader, so the keyword starts its own line; DdlfVerifier also accepts "theory" after the end
+of a comment on the same line (HEADER), for the copy of the first load and for the sledgehammer copy. dev-tools
+DdlfCheck --out also copies the theories of the same directory that the checked theory imports
+(ProcessTheoriesRunner.localImports). (b) The findcounterexample lemma starts with
+ddlf_find_counterexample <lemma> <X_trans_core_ddlf> 900 (...) (RC_HOL-CSP, AG-dev trigger-fqn-naming 4185d1c): when
+the deadlock-freedom lemma just before it is proved (the theorem exists and uses no oracle, the test of the DDLF
+block) it runs nothing, prints DDLF_CE_NOT_NEEDED, and ddlf_counterexample_search runs neither nitpick nor
+quickcheck; otherwise as before. The test is made in the theory, in each load, so the first load of Verify searches
+as before when the method did not prove the lemma and the recheck after the write-back skips the search. The verdict
+logic of Verify is unchanged.
 ******************************/
 
 

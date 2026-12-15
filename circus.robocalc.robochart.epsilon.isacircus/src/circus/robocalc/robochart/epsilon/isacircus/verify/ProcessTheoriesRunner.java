@@ -96,8 +96,9 @@ public class ProcessTheoriesRunner implements TheoryRunner {
     private static final Pattern IMPORTS = Pattern.compile("(?s)\\bimports\\b(.*?)\\bbegin\\b");
     private static final Pattern NAME = Pattern.compile("\"([^\"]+)\"|([A-Za-z][\\w.'-]*)");
 
-    /** The theories that thy imports by plain name from its own folder, recursively, each before its importers. */
-    static List<Path> localImports(Path thy, List<Path> acc) throws IOException {
+    /** The theories that thy imports by plain name from its own folder, recursively, each before its importers
+     *  (public since 15 Dec 2026: dev-tools DdlfCheck --out copies them next to the copy it checks). */
+    public static List<Path> localImports(Path thy, List<Path> acc) throws IOException {
         Matcher m = IMPORTS.matcher(new String(Files.readAllBytes(thy), StandardCharsets.UTF_8));
         if (!m.find()) return acc;
         Matcher n = NAME.matcher(m.group(1));
