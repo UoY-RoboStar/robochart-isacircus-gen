@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Scanner;
 import java.util.Set;
 
+import circus.robocalc.robochart.epsilon.isacircus.verify.DdlfLegend;
 import circus.robocalc.robochart.epsilon.isacircus.verify.DdlfVerifier;
 import circus.robocalc.robochart.epsilon.isacircus.verify.ServerRunner;
 
@@ -150,6 +151,12 @@ public class RunIsabelleHandler extends AbstractHandler {
             runTheoryFile(theoryPath, thyAbsPath, dual, monitor);
 
             dual.println("\nLog saved to: " + logPath);
+            // 15 Dec 2026 (decision of Fang): the fixed legend of the DDLF_ lines (DdlfLegend, the one definition) at
+            // the end of the logs of every Verify run: the run's isabelle_log file (the DDLF_ lines are in the raw
+            // server answers written there), and ~/.isacircus/compile.log with the Error Log (one entry). Not in the
+            // Console: the Console shows the result, not the DDLF_ lines.
+            dual.logOnly("\n" + DdlfLegend.TEXT);
+            CompileLog.info("Verify " + thyAbsPath + " finished (log " + logPath + ").\n" + DdlfLegend.TEXT);
             try {
                 inputFile.getProject().refreshLocal(IResource.DEPTH_INFINITE, null);
             } catch (Exception e) { /* ignore */ }

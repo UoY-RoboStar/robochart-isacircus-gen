@@ -207,10 +207,18 @@ nodes and the full HOL-CSP are unchanged. The IsaCircus output also prints the T
 - No counterexample search for a proved machine (decision of Fang, 15 Dec 2026; needs RC_HOL-CSP with
   `ddlf_find_counterexample`, AG-dev trigger-fqn-naming 4185d1c or later): when the deadlock-freedom lemma
   `X_trans_core_ddlf` is proved, the findcounterexample lemma runs neither `find_counterexample` nor nitpick nor
-  quickcheck and prints `DDLF_CE_NOT_NEEDED <lemma> deadlock-freedom lemma <X_trans_core_ddlf> proved`. This is
+  quickcheck, and prints nothing. This is
   decided in each load: in Verify, the first load searches as before when the proof method did not prove the lemma,
   the recheck after sledgehammer's proofs are written back skips the search. When the lemma is not proved the
   behaviour is unchanged; the verdicts of Verify are unchanged.
+- DDLF_ lines and their legend (decision of Fang, 15 Dec 2026; needs RC_HOL-CSP AG-dev trigger-fqn-naming with the
+  same change): the theory prints only the DDLF_ lines that a verdict depends on or that explain an inconclusive one;
+  the two counterexample-search lines are now complete sentences (`DDLF_CE_SKIPPED <lemma>: counterexample search
+  stopped by its time limit, so nitpick and quickcheck were not run; ...`, `DDLF_CE_NO_QUICKCHECK <lemma>: only
+  nitpick was run; ...`); nothing is printed when the search is skipped for a proved lemma or finds no subgoal. At
+  the end of every run, Verify appends a fixed "Legend of the DDLF_ lines" (every DDLF_ line, what it means and how it
+  affects the verdict) to its `isabelle_log` file and writes it to `~/.isacircus/compile.log` and the Error Log;
+  dev-tools DdlfCheck prints it on standard output and appends it to its logs. The verdicts are unchanged.
 
 ## Known limitations
 

@@ -415,6 +415,17 @@ block) it runs nothing, prints DDLF_CE_NOT_NEEDED, and ddlf_counterexample_searc
 quickcheck; otherwise as before. The test is made in the theory, in each load, so the first load of Verify searches
 as before when the method did not prove the lemma and the recheck after the write-back skips the search. The verdict
 logic of Verify is unchanged.
+
+15 Dec 2026, branch controller-layer (Fang) / DDLF_ lines and their legend
+Decisions of Fang (15 Dec 2026), with RC_HOL-CSP (AG-dev trigger-fqn-naming, Proof_Methods): no DDLF_CE_NOT_NEEDED
+and no DDLF_CE_NO_SUBGOAL line any more (a skipped search of a proved lemma, a search without subgoal: neither makes
+a verdict inconclusive; the internal mark that makes ddlf_counterexample_search skip nitpick and quickcheck stays);
+DDLF_CE_SKIPPED and DDLF_CE_NO_QUICKCHECK are complete sentences. New class verify/DdlfLegend (the one definition of
+the text "Legend of the DDLF_ lines": every DDLF_ line, its meaning and its effect on the verdict), appended at the
+end of every run: Verify (RunIsabelleHandler) to the run's isabelle_log file and, through CompileLog, to
+~/.isacircus/compile.log and the Error Log; dev-tools DdlfCheck to standard output, to every per-load log
+(ProcessTheoriesRunner) and to the --raw file; the same table in dev-tools/README.md. DdlfVerifier reads only
+DDLF_EXPECTED, DDLF_RESULT and DDLF_TIMEOUT: the verdict logic is unchanged. Templates: comments only.
 ******************************/
 
 

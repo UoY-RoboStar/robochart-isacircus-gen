@@ -419,8 +419,11 @@ end
 //    names the constants.
 //(d) 15 Dec 2026 (decision of Fang): the first step is ddlf_find_counterexample <lemma> <ddlf lemma> 900 (...)
 //    instead of ddlf_timeout <lemma> 900 (...): when the deadlock-freedom lemma X_trans_core_ddlf just before is
-//    proved, it does no work and prints DDLF_CE_NOT_NEEDED, and ddlf_counterexample_search runs nothing; otherwise it
-//    is the same as before. The test is made in the theory (RC_HOL-CSP Proof_Methods), so it holds in every load of
+//    proved, it does no work and prints nothing (15 Dec 2026, later decision of Fang: no DDLF_CE_NOT_NEEDED line), and
+//    ddlf_counterexample_search runs nothing; otherwise it is the same as before.
+//    Lines of ddlf_counterexample_search since then: only DDLF_CE_SKIPPED and DDLF_CE_NO_QUICKCHECK, as complete
+//    sentences; the meaning of every DDLF_ line is in the legend that Verify and DdlfCheck append to their logs
+//    (verify/DdlfLegend.java). The test is made in the theory (RC_HOL-CSP Proof_Methods), so it holds in every load of
 //    Verify: first load as before when the method did not prove the lemma, recheck after write-back skipped.
 operation counterexampleSearchLine(lemma: String, actpara: Any): String{
 	var undef = undefinedConstsUsedBy(Sequence{actpara});

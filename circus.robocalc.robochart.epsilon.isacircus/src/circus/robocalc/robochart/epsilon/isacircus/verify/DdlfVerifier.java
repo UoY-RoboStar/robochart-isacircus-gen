@@ -34,9 +34,12 @@ import java.util.regex.Pattern;
  *     RC_HOL-CSP prints DDLF_CE_SKIPPED), so there is no counterexample and, unless the lemma is proved, the verdict
  *     is INCONCLUSIVE.
  *     Since 15 Dec 2026 (decision of Fang) the X_findcounterexample lemma does no work at all when X_ddlf is proved
- *     in the same load (ddlf_find_counterexample prints DDLF_CE_NOT_NEEDED): in the first load when the method proves
- *     it, in the recheck when the written-back lines prove it. The verdicts below are unchanged: a counterexample is
- *     only looked at for a lemma that is not proved.
+ *     in the same load (ddlf_find_counterexample; since a later decision of the same day it prints nothing): in the
+ *     first load when the method proves it, in the recheck when the written-back lines prove it. The verdicts below
+ *     are unchanged: a counterexample is only looked at for a lemma that is not proved.
+ *     The verdicts use only DDLF_EXPECTED, DDLF_RESULT and DDLF_TIMEOUT (patterns EXPECTED, RESULT, TIMEOUT) and the
+ *     nitpick/quickcheck messages; the DDLF_CE_ lines of ddlf_counterexample_search only explain them to a reader
+ *     (all DDLF_ lines: DdlfLegend, appended to the logs of Verify and DdlfCheck).
  *  5. Verdict per lemma: DEADLOCK_FREE (PROVED by the method, or after write-back and recheck), COUNTEREXAMPLE
  *     (not proved, and nitpick (not "potentially spurious") or quickcheck found a counterexample in the lemma
  *     X_findcounterexample of the same machine), INCONCLUSIVE (everything else: method time limit, method

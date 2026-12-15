@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import circus.robocalc.robochart.epsilon.isacircus.verify.DdlfLegend;
 import circus.robocalc.robochart.epsilon.isacircus.verify.DdlfVerifier;
 import circus.robocalc.robochart.epsilon.isacircus.verify.ProcessTheoriesRunner;
 import circus.robocalc.robochart.epsilon.isacircus.verify.ServerRunner;
@@ -99,6 +100,12 @@ public class DdlfCheck {
             Files.write(summary, rows, StandardCharsets.UTF_8);
         }
         if (server != null) stopServer(server, sessionId);
+        // 15 Dec 2026 (decision of Fang): the legend of the DDLF_ lines (DdlfLegend, the one definition) at the end of
+        // the output of every run: standard output and, with --raw, the raw server log; the per-load logs of
+        // process_theories get it from ProcessTheoriesRunner
+        System.out.println();
+        System.out.println(DdlfLegend.TEXT);
+        if (rawLog != null) rawSink(rawLog).accept("\n" + DdlfLegend.TEXT);
     }
 
     /** --raw FILE: every line of the server's answers is appended to FILE (server path only). */

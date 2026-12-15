@@ -67,3 +67,27 @@ line counts. Verdicts: DEADLOCK FREE, COUNTEREXAMPLE (nitpick, not potentially s
   the lines written back and whether `find_counterexample` was stopped by its time limit; the table
   `DIR/summary.tsv`; the logs in `DIR/logs/` (`<theory>.<n>.log` and `.procs`).
 - Needs RC_HOL-CSP with `ddlf_timeout` and `deadlock_free_trans` (AG-dev `Proof_Methods.thy`).
+- Legend of the DDLF_ lines (since 15 Dec 2026): at the end of every run DdlfCheck prints the fixed legend below on
+  standard output; it is also appended to every log in `DIR/logs/` and, with `--raw FILE`, to FILE. The plugin's
+  Verify appends it to its `isabelle_log` file and writes it to `~/.isacircus/compile.log` and the Error Log. The text
+  is defined once, in `verify/DdlfLegend.java`; the table here is the same text (keep the two in step).
+
+  The verdicts use only DDLF_EXPECTED, DDLF_RESULT and DDLF_TIMEOUT; the other lines only explain them. `<lemma>`:
+  `X_trans_core_ddlf` states that machine X is deadlock free at the level of its transitions,
+  `X_trans_core_findcounterexample` searches for a counterexample to the same statement.
+
+  | Line | Meaning and effect on the verdict |
+  |---|---|
+  | `DDLF_EXPECTED <n>` | The theory has n deadlock-freedom lemmas (one per state machine), so n DDLF_RESULT lines are expected. If fewer arrive, the load stopped early; a lemma without a DDLF_RESULT line is not checked (INCONCLUSIVE). |
+  | `DDLF_RESULT <lemma> PROVED` | The lemma is proved and its proof uses no oracle (no sorry). DEADLOCK FREE. |
+  | `DDLF_RESULT <lemma> FAILED` | The proof method did not prove the lemma. If no counterexample was found, sledgehammer is tried on the remaining subgoals; if it proves all of them, its proofs are written into the file and the file is loaded again. DEADLOCK FREE if that recheck reports PROVED without any error, COUNTEREXAMPLE if nitpick or quickcheck found a counterexample, otherwise INCONCLUSIVE. |
+  | `DDLF_RESULT <lemma> TIMEOUT <time>` | The proof method was stopped by its time limit (60 s); the lemma is not proved and sledgehammer is not tried. COUNTEREXAMPLE if a counterexample was found, otherwise INCONCLUSIVE. |
+  | `DDLF_RESULT <lemma> ORACLE <names>` | The lemma was proved only with an oracle such as sorry and does not count as proved. COUNTEREXAMPLE if a counterexample was found, otherwise INCONCLUSIVE. |
+  | `DDLF_RESULT <lemma> MISSING` | No theorem of that name, usually because its proof failed and the lemma was not entered. With a "Failed to finish proof" error inside the lemma it is treated as FAILED; otherwise INCONCLUSIVE (or COUNTEREXAMPLE if a counterexample was found). |
+  | `DDLF_TIMEOUT <lemma> <time>` | A step with a time limit was stopped by it: for `X_trans_core_ddlf` the proof method (60 s; the lemma then gets TIMEOUT), for `X_trans_core_findcounterexample` `find_counterexample` (900 s; the result says "counterexample search timed out" and no counterexample is available for that machine). |
+  | `DDLF: proof method stopped by its time limit (<time>); goal left unchanged` | Warning printed with DDLF_TIMEOUT at the stopped step. Not an error: the load goes on. |
+  | `DDLF_CE_SKIPPED <lemma>: counterexample search stopped by its time limit, so nitpick and quickcheck were not run; the result is inconclusive unless sledgehammer proves the deadlock-freedom lemma.` | No counterexample can be reported for this machine. The lemma is INCONCLUSIVE unless it is proved (by the method or by the written-back sledgehammer proofs). |
+  | `DDLF_CE_NO_QUICKCHECK <lemma>: only nitpick was run; quickcheck cannot evaluate constants that are only declared (declared in the model without a definition), and the transitions use such constants.` | A counterexample can still come from nitpick; if it finds none, this line does not change the verdict. A comment in the theory names the constants. |
+
+  No DDLF_CE_ line is printed when the deadlock-freedom lemma is already proved: the counterexample search is then
+  skipped, because there is nothing to search for.

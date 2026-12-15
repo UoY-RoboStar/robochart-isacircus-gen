@@ -61,6 +61,10 @@ public class ProcessTheoriesRunner implements TheoryRunner {
         Result res = new Result();
         List<String> lines = Files.exists(logFile)
             ? Files.readAllLines(logFile, StandardCharsets.UTF_8) : new ArrayList<>();
+        // 15 Dec 2026 (decision of Fang): the legend of the DDLF_ lines at the end of the log of every load (the file
+        // that has the DDLF_ lines); appended after the lines are read, so it is not parsed
+        Files.write(logFile, ("\n" + DdlfLegend.TEXT + "\n").getBytes(StandardCharsets.UTF_8),
+            java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
         res.messages.addAll(parse(lines, base));
         if (rc != 0) res.ok = false;
         for (IsaMessage m : parse(lines, null)) {
