@@ -191,6 +191,15 @@ nodes and the full HOL-CSP are unchanged. The IsaCircus output also prints the T
   the Trans core: `Transc`). The IsaCircus theory prints it before `Trans`, now also for a machine inside a
   controller (before, a controller model had the warning in no theory). Only comments are added; the definitions are
   unchanged. The dialog shows the same texts as before, one per line.
+- Counterexample search of the Trans-core theories (decisions of Fang, 15 Dec 2026; needs RC_HOL-CSP with
+  `ddlf_counterexample_search`, AG-dev trigger-fqn-naming 0b00a9b or later): `find_counterexample` now has a time
+  limit of its own, 900 s, instead of sharing the 60 s of the proof method. If it is stopped by that limit, nitpick
+  and quickcheck are not run (before, they ran on the unchanged process-level goal: quickcheck stopped with an error,
+  nitpick could exhaust the memory); Verify reports "counterexample search timed out" and, unless the lemma is
+  proved, INCONCLUSIVE. When the transitions use a constant that is only declared (no definition in the model),
+  only nitpick is run, not quickcheck (a comment in the theory names the constants): quickcheck stopped with "No code
+  equations for ...", and that error made Verify discard a proof found by sledgehammer. The rule that a recheck
+  with any error does not count is unchanged.
 
 ## Known limitations
 

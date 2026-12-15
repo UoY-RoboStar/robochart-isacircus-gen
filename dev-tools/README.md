@@ -60,7 +60,9 @@ line counts. Verdicts: DEADLOCK FREE, COUNTEREXAMPLE (nitpick, not potentially s
 - Isabelle: `isabelle process_theories -l RC_HOL-CSP -O -f THY`, one load at a time, through
   `dev-tools/isabelle-run.sh` (setsid; records the process groups of all descendants and stops exactly those;
   memory guard MEMMIN, default 2500 MB of MemAvailable; safety limit `--safety`, default 7200 s per load). The time
-  limit of the proof methods themselves is in the theory (`ddlf_timeout`, 60 s, RC_HOL-CSP `Proof_Methods`).
+  limit of the proof methods themselves is in the theory (`ddlf_timeout`, RC_HOL-CSP `Proof_Methods`: 60 s for
+  `deadlock_free_trans`, 900 s for `find_counterexample`; when the latter is stopped, `ddlf_counterexample_search`
+  runs neither nitpick nor quickcheck and the result says "counterexample search timed out").
 - Output: per lemma the verdict, the DDLF_RESULT of the first load and of the recheck, the sledgehammer suggestions,
   the lines written back and whether `find_counterexample` was stopped by its time limit; the table
   `DIR/summary.tsv`; the logs in `DIR/logs/` (`<theory>.<n>.log` and `.procs`).

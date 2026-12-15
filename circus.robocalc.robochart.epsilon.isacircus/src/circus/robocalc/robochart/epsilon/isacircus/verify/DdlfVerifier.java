@@ -28,8 +28,11 @@ import java.util.regex.Pattern;
  *  3. If every remaining subgoal of a lemma got a suggestion, its done is replaced in the real file by one line
  *     "subgoal <suggestion>" per subgoal and done; the file is loaded again and only DDLF_RESULT PROVED counts.
  *     The lines of a lemma that is not PROVED in this recheck are taken back.
- *  4. A DDLF_TIMEOUT line of an X_findcounterexample lemma (find_counterexample stopped by its time limit) is
- *     reported with the X_ddlf lemma; it means only that no counterexample was searched.
+ *  4. A DDLF_TIMEOUT line of an X_findcounterexample lemma (find_counterexample stopped by its time limit, 900 s
+ *     since 15 Dec 2026) is reported with the X_ddlf lemma as "counterexample search timed out": since 15 Dec 2026
+ *     (decision of Fang) the generated lemma then runs neither nitpick nor quickcheck (ddlf_counterexample_search of
+ *     RC_HOL-CSP prints DDLF_CE_SKIPPED), so there is no counterexample and, unless the lemma is proved, the verdict
+ *     is INCONCLUSIVE.
  *  5. Verdict per lemma: DEADLOCK_FREE (PROVED by the method, or after write-back and recheck), COUNTEREXAMPLE
  *     (not proved, and nitpick (not "potentially spurious") or quickcheck found a counterexample in the lemma
  *     X_findcounterexample of the same machine), INCONCLUSIVE (everything else: method time limit, method
@@ -541,8 +544,8 @@ public class DdlfVerifier {
                 for (String l : lr.writtenBack) sb.append("     ").append(l.trim()).append("\n");
             }
             if (lr.counterexampleTimeout != null) {
-                sb.append("   find_counterexample stopped by its time limit (").append(lr.counterexampleTimeout)
-                  .append(")\n");
+                sb.append("   counterexample search timed out: find_counterexample stopped by its time limit (")
+                  .append(lr.counterexampleTimeout).append("); nitpick and quickcheck not run\n");
             }
             if (lr.counterexample != null) {
                 sb.append("   ").append(lr.counterexample.replace("\n", "\n   ")).append("\n");

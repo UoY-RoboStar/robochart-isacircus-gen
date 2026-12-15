@@ -66,9 +66,8 @@ lemma [%=z.version%][%=actpara.lemmaSuffix()%]_trans_core_ddlf:
 
 lemma [%=z.version%][%=actpara.lemmaSuffix()%]_trans_core_findcounterexample:
   "deadlock_free\<^sub>S\<^sub>K\<^sub>I\<^sub>P\<^sub>S (\<sqinter> n \<in> UNIV. [%= actpara.name.word%]\<cdot>n)"
-  apply (ddlf_timeout [%=z.version%][%=actpara.lemmaSuffix()%]_trans_core_findcounterexample \<open>find_counterexample P_def: [%= actpara.name.word%].simps\<close>)
-  nitpick
-  quickcheck
+  apply (ddlf_timeout [%=z.version%][%=actpara.lemmaSuffix()%]_trans_core_findcounterexample 900 \<open>find_counterexample P_def: [%= actpara.name.word%].simps\<close>)
+  [%=counterexampleSearchLine(z.version + actpara.lemmaSuffix() + "_trans_core_findcounterexample", actpara)%]
   oops
 
 [%}%]

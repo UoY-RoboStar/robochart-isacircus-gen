@@ -256,9 +256,8 @@ lemma [%=z.version%][%=actpara.lemmaSuffix()%]_trans_core_ddlf:
   
 lemma [%=z.version%][%=actpara.lemmaSuffix()%]_trans_core_findcounterexample:
   "deadlock_free\<^sub>S\<^sub>K\<^sub>I\<^sub>P\<^sub>S (\<sqinter> n \<in> UNIV. [%= actpara.name.word%]\<cdot>n)"
-  apply (ddlf_timeout [%=z.version%][%=actpara.lemmaSuffix()%]_trans_core_findcounterexample \<open>find_counterexample P_def: [%= actpara.name.word%].simps\<close>)
-  nitpick
-  quickcheck
+  apply (ddlf_timeout [%=z.version%][%=actpara.lemmaSuffix()%]_trans_core_findcounterexample 900 \<open>find_counterexample P_def: [%= actpara.name.word%].simps\<close>)
+  [%=counterexampleSearchLine(z.version + actpara.lemmaSuffix() + "_trans_core_findcounterexample", actpara)%]
   oops
 
 [%}%]
@@ -276,7 +275,8 @@ default 60 s, Timeout.apply around the evaluation of the method's first result; 
 limited). A method stopped by the limit prints DDLF_TIMEOUT <lemma> <time>, is recorded and leaves the goal unchanged
 (so done fails; the method does not raise an error, which in a batch run would stop the theory); for a lemma that is not
 proved and was recorded, the line is TIMEOUT <time> instead of FAILED or MISSING (verdict: inconclusive). The same
-wrapper limits find_counterexample in the findcounterexample lemma (its DDLF_TIMEOUT line has no DDLF_RESULT).*]
+wrapper limits find_counterexample in the findcounterexample lemma (its DDLF_TIMEOUT line has no DDLF_RESULT), with a
+limit of its own, 900 s (15 Dec 2026, decision of Fang; see counterexampleSearchLine).*]
 ML \<open>
   fun ddlf_result name =
     let
@@ -397,6 +397,59 @@ end
 	return str;
 }%]
 
+
+[%//15 Dec 2026 (decision of Fang): the counterexample search of the findcounterexample lemma of Transc paragraph
+//actpara. The lemma is
+//  apply (ddlf_timeout <lemma> 900 (find_counterexample P_def: ...))
+//  ddlf_counterexample_search <lemma>   or   ddlf_counterexample_search <lemma> (no_quickcheck)
+//  oops
+//(a) find_counterexample has a time limit of its own, 900 s, no longer the 60 s of the proof method
+//    deadlock_free_trans: on TurtleBot it needs more than 60 s (124 s and 254 s in the ITP theories), and when it was
+//    stopped, the tools ran on the process-level goal it left.
+//(b) ddlf_counterexample_search (RC_HOL-CSP Proof_Methods) replaces the two commands nitpick and quickcheck: if
+//    find_counterexample was stopped by its limit, it runs neither and prints DDLF_CE_SKIPPED <lemma> (Verify: the
+//    counterexample search timed out; the verdict is inconclusive unless the lemma is proved). Before, quickcheck
+//    stopped with an error on that goal ("ev is not a constructor") and nitpick ran until the memory guard.
+//(c) (no_quickcheck) when the transitions use a constant that is only declared (consts, no definition in the model):
+//    quickcheck needs code equations for every constant of its goal and stopped with the error "No code equations
+//    for ..." (running example: dest; GasAnalysis: thr_GA_Chem, goreq); an error in the load makes Verify discard
+//    written-back sledgehammer lines (rule of 3 Dec 2026), so GasAnalysis with its invariants was INCONCLUSIVE
+//    although proved. nitpick can choose values for such constants and still runs. A comment before the command
+//    names the constants.
+operation counterexampleSearchLine(lemma: String, actpara: Any): String{
+	var undef = undefinedConstsUsedBy(Sequence{actpara});
+	if(undef.isEmpty()){
+		return "ddlf_counterexample_search " + lemma;
+	}
+	return "\\<comment> \\<open>quickcheck is not run: the transitions use constants that are only declared (consts): "
+		+ undef.concat(", ") + "\\<close>\nddlf_counterexample_search " + lemma + " (no_quickcheck)";
+}
+
+//the constants of the model that are only declared (axiomatic paragraphs without a definition, printed as consts)
+//and that the given paragraphs use, directly or through the definitions of the constants they use; in the order of
+//the section
+operation undefinedConstsUsedBy(paras: Collection): Sequence{
+	var axs = Z!ZSect.all().first().paraList.paras.select(p|p.isTypeOf(Z!AxPara) and p.box = Z!Box#AxBox);
+	var names = usedNames(paras);
+	var changed = true;
+	while(changed){
+		changed = false;
+		for(ap in axs.select(a|a.zSchText.pred.isDefined())){
+			var n = ap.zSchText.declList.decls.at(0).nameList.names.at(0).word;
+			var more = usedNames(Sequence{ap.zSchText.pred});
+			if(names.includes(n) and not names.includesAll(more)){
+				names.addAll(more);
+				changed = true;
+			}
+		}
+	}
+	var res = new Sequence;
+	for(ap in axs.select(a|not a.zSchText.pred.isDefined())){
+		var n = ap.zSchText.declList.decls.at(0).nameList.names.at(0).word;
+		if(names.includes(n) and not res.includes(n)){ res.add(n); }
+	}
+	return res;
+}%]
 
 [%//16 Nov 2026 (generatorErrors.eol): the action a, or the marker GENERATOR_ERROR_missing_action_<paragraph>
 //if a is missing; owner is the element that should contain a (for the name of the enclosing paragraph).

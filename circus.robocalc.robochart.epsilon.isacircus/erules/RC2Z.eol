@@ -384,6 +384,21 @@ of Trans_<container FQN> (Transc_<container FQN> in the Trans core); the IsaCirc
 paragraph Trans_<container FQN>, now also for a machine of a controller (parseBasicProcess; before, a controller
 model had no warning in any theory, tm_ctl). Only comments: the definitions are unchanged (timed regression models
 regenerated and compared). The plugin's dialog shows the same texts, one per line.
+
+15 Dec 2026, branch controller-layer (Fang) / counterexample search of the Trans-core findcounterexample lemma
+Decisions of Fang (15 Dec 2026), with RC_HOL-CSP (AG-dev trigger-fqn-naming 0b00a9b, Proof_Methods
+ddlf_counterexample_search): (a) find_counterexample runs under its own time limit of 900 s
+(apply (ddlf_timeout <lemma> 900 ...)), no longer under the 60 s of the proof method; (b) the two commands nitpick
+and quickcheck are replaced by ddlf_counterexample_search <lemma>, which runs neither when find_counterexample was
+stopped by its limit (prints DDLF_CE_SKIPPED; before, they ran on the process-level goal left unchanged: quickcheck
+error "ev is not a constructor", nitpick up to the memory guard on TurtleBot); Verify reports "counterexample search
+timed out" and the verdict is INCONCLUSIVE unless the lemma is proved; (c) when the Transc uses a constant that is
+only declared (consts; also through the definitions of the constants it uses), the command gets (no_quickcheck) and
+a comment names the constants (templates: counterexampleSearchLine, undefinedConstsUsedBy in
+circusM2T_HOLCSP_trans_core.egl, used by the per-machine template): quickcheck stopped with "No code equations for
+..." and, by the rule of 3 Dec 2026 (unchanged), the error made Verify discard the written-back sledgehammer lines
+(GasAnalysis with the ITP invariants: INCONCLUSIVE although proved). DdlfVerifier: only the text for a timed-out
+search.
 ******************************/
 
 
